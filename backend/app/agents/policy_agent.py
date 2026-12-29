@@ -42,6 +42,7 @@ def run_policy_agent(
 
     sensitive = bool(category.is_sensitive)
     hide_id = bool(category.hide_identity)
+    auto_allowed = bool(getattr(category, "auto_resolution_allowed", True))
     low_conf = confidence < threshold
 
     if sensitive or hide_id:
@@ -55,6 +56,19 @@ def run_policy_agent(
             allowed_actions=["HOLD_FOR_REVIEW", "MASK_IDENTITY", "NOTIFY_REVIEWER"],
             restricted_actions=["AUTO_CLOSE", "AUTO_REJECT", "LEGAL_LIABILITY_DECISION", "PUBLIC_IDENTITY_DISPLAY"],
             reason=f"Master category {category.code} has sensitive={sensitive}, identity_hiding={hide_id}. Mandatory human review; never auto-closed.",
+        )
+
+    if not auto_allowed:
+        return PolicyOutput(
+            is_sensitive=False,
+            hide_identity=False,
+            auto_resolution_allowed=False,
+            requires_human_review=True,
+            policy_rule="CATEGORY_MASTER_HUMAN_REVIEW_ONLY",
+            policy_status="HUMAN_REVIEW_REQUIRED",
+            allowed_actions=["HOLD_FOR_REVIEW", "ASSIGN_DEPARTMENT", "NOTIFY_REVIEWER"],
+            restricted_actions=["AUTO_CLOSE", "AUTO_REJECT", "LEGAL_LIABILITY_DECISION"],
+            reason=f"Master category {category.code} has auto_resolution_allowed=False in Category Master. Held for human review.",
         )
 
     if low_conf:

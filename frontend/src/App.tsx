@@ -31,6 +31,7 @@ import {
 } from './pages/officer/OfficerPages'
 
 import { AdminDashboard } from './pages/admin/AdminDashboard'
+import { IntegrityCommandCenterPage } from './pages/shared/IntegrityCommandCenterPage'
 import {
   AdminAgentsPage,
   AdminAuditPage,
@@ -88,6 +89,9 @@ export default function App() {
           <Route path="/admin/analytics" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
           <Route path="/admin/audit" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminAuditPage /></ProtectedRoute>} />
           <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminSettingsPage /></ProtectedRoute>} />
+
+          {/* HackFusion 4.0 Extensions Command Center (All 7 Extensions) */}
+          <Route path="/extensions" element={<ProtectedRoute allowedRoles={['CITIZEN', 'OFFICER', 'ADMIN']}><IntegrityCommandCenterPage /></ProtectedRoute>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

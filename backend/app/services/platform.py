@@ -17,13 +17,16 @@ from app.models import (
     Grievance,
     GrievanceCategory,
     GrievanceLocation,
+    GrievanceTask,
     Notification,
     Officer,
     StatusHistory,
     User,
 )
 from app.orchestration.graph import run_draft_pipeline, run_submission_pipeline
+from app.services.extensions import compute_holistic_priority
 from app.services.rag import retrieve_similar_cases
+from app.services.security_guard import scan_for_prompt_injection
 
 OPEN_STATUSES = {
     "SUBMITTED",
@@ -228,6 +231,7 @@ def build_draft(db: Session, *, text: str, language: str | None, district: str, 
         "similar_cases": state.get("rag_evidence") or [],
         "duplicates": state.get("duplicates") or [],
         "sla_risk": pred,
+        "sentiment": cls.get("sentiment") or "Concerned",
         "priority": "High" if sensitive else (cls.get("urgency") or "Medium"),
         "ready_to_confirm": len(missing) == 0,
         "notice": "This is a draft only. Nothing is submitted until you confirm.",
@@ -244,7 +248,16 @@ def submit_grievance(
     village_ward: str,
     landmark: str,
     priority: str,
+    idempotency_key: str | None = None,
+    affected_population: str = "street",
+    extra_fields: dict | None = None,
 ) -> Grievance:
+    # Extension 05: offline retry idempotency — same key returns the existing grievance!
+    if idempotency_key:
+        existing = db.scalar(select(Grievance).where(Grievance.idempotency_key == idempotency_key))
+        if existing is not None:
+            return existing
+
     if not draft["ready_to_confirm"]:
         raise ValueError("Complete the missing information before confirmation.")
     category = db.get(GrievanceCategory, draft["category_id"]) if draft["category_id"] else None
@@ -252,18 +265,41 @@ def submit_grievance(
         raise ValueError("Select a category before confirmation.")
     sensitive = bool(category.is_sensitive or category.hide_identity)
     confidence = float(draft["confidence"])
+
+    # Extension 02: Scan complaint text for adversarial / prompt-injection attempts
+    inj = scan_for_prompt_injection(draft["original_text"], source="complaint")
+
+    # Core PS Responsible AI Rule 02: holistic priority score
+    h_score, h_label, sev_score = compute_holistic_priority(
+        is_sensitive=sensitive,
+        urgency=priority,
+        affected_population=affected_population,
+    )
     now = datetime.now(timezone.utc)
+    req_dyn = json.loads(category.required_fields_json or "[]")
+    ext_data = extra_fields or {}
+    missing_dyn = [f for f in req_dyn if not str(ext_data.get(f, "")).strip()]
+
     grievance = Grievance(
         reference_number=next_reference(db),
         citizen_id=citizen.id,
         category_id=category.id,
         department_id=category.department_id,
         assigned_officer_id=None,
-        original_text=draft["original_text"],
+        original_text=inj.sanitized_text or draft["original_text"],
         original_language=draft["original_language"],
         translated_text=draft["translated_text"],
         status="SUBMITTED",
-        priority="High" if sensitive else priority,
+        priority="High" if sensitive else h_label,
+        sentiment=draft.get("sentiment") or ("Urgent" if sensitive else "Concerned"),
+        holistic_priority_score=h_score,
+        affected_population=affected_population,
+        severity_score=sev_score,
+        extra_fields_json=json.dumps(ext_data),
+        missing_dynamic_fields_json=json.dumps(missing_dyn),
+        idempotency_key=idempotency_key,
+        prompt_injection_flagged=inj.flagged,
+        prompt_injection_reason=inj.reason,
         is_sensitive=bool(category.is_sensitive),
         hide_identity=bool(category.hide_identity),
         policy_status="PENDING",
@@ -273,6 +309,19 @@ def submit_grievance(
     )
     db.add(grievance)
     db.flush()
+
+    if inj.flagged:
+        audit(
+            db,
+            actor="AI_SYSTEM",
+            actor_role="AI_SYSTEM",
+            agent_name="SECURITY_GUARD",
+            action="PROMPT_INJECTION_BLOCKED",
+            grievance_id=grievance.id,
+            policy_rule="UNTRUSTED_INPUT_ISOLATION",
+            explanation=f"{inj.reason} Genuine complaint preserved; blocked actions: {', '.join(inj.blocked_actions)}.",
+            tool_result=f"risk={inj.risk_level}, rules={','.join(inj.matched_rules)}",
+        )
     db.add(
         GrievanceLocation(
             grievance_id=grievance.id,
@@ -343,6 +392,17 @@ def change_status(db: Session, grievance: Grievance, to_status: str, actor: User
         raise ValueError("Sensitive grievances cannot be closed before human review.")
     if to_status == "RESOLVED" and actor.role == "AI_SYSTEM":
         raise ValueError("AI cannot close a grievance.")
+    if to_status == "RESOLVED":
+        incomplete_tasks = db.scalars(
+            select(GrievanceTask).where(
+                GrievanceTask.grievance_id == grievance.id,
+                GrievanceTask.is_required == True,  # noqa: E712
+                GrievanceTask.status != "COMPLETED",
+            )
+        ).all()
+        if incomplete_tasks:
+            codes = ", ".join(t.task_code for t in incomplete_tasks)
+            raise ValueError(f"Cannot resolve grievance while required linked tasks are incomplete: {codes}.")
     allowed = ALLOWED_TRANSITIONS.get(grievance.status, set())
     if to_status not in allowed:
         raise ValueError(f"Cannot move from {grievance.status} to {to_status}.")

@@ -160,6 +160,15 @@ def grievance_payload(grievance: Grievance, viewer: User, db: Session, detailed:
         "reference_number": grievance.reference_number,
         "status": grievance.status,
         "priority": grievance.priority,
+        "sentiment": getattr(grievance, "sentiment", "Concerned"),
+        "holistic_priority_score": getattr(grievance, "holistic_priority_score", 0.5),
+        "affected_population": getattr(grievance, "affected_population", "street"),
+        "escalation_level": getattr(grievance, "escalation_level", 0),
+        "needs_human_intervention": getattr(grievance, "needs_human_intervention", False),
+        "prompt_injection_flagged": getattr(grievance, "prompt_injection_flagged", False),
+        "prompt_injection_reason": getattr(grievance, "prompt_injection_reason", ""),
+        "missing_dynamic_fields": json.loads(getattr(grievance, "missing_dynamic_fields_json", "[]") or "[]"),
+        "extra_fields": json.loads(getattr(grievance, "extra_fields_json", "{}") or "{}"),
         "original_text": grievance.original_text,
         "original_language": grievance.original_language,
         "translated_text": grievance.translated_text,
@@ -661,7 +670,19 @@ def create_grievance(payload: SubmitIn, user: User = Depends(require_roles("CITI
     if payload.translated_text and payload.translated_text.strip():
         draft_result["translated_text"] = payload.translated_text.strip()
     try:
-        grievance = submit_grievance(db, citizen=user, draft=draft_result, district=payload.district, taluka=payload.taluka, village_ward=payload.village_ward, landmark=payload.landmark, priority=payload.priority)
+        grievance = submit_grievance(
+            db,
+            citizen=user,
+            draft=draft_result,
+            district=payload.district,
+            taluka=payload.taluka,
+            village_ward=payload.village_ward,
+            landmark=payload.landmark,
+            priority=payload.priority,
+            idempotency_key=payload.idempotency_key,
+            affected_population=payload.affected_population,
+            extra_fields=payload.extra_fields,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     db.commit()
@@ -1460,5 +1481,21 @@ def _open_dispute(db: Session, grievance: Grievance, user: User, reason: str, ev
             change_status(db, grievance, "DISPUTED", user, reason)
             change_status(db, grievance, "REOPENED", user, "Dispute automatically reopened the grievance.")
     grievance.sla_risk_level = "HIGH"
-    notify(db, user_id=user.id, grievance_id=grievance.id, template="COMPLAINT_REOPENED", title=f"{grievance.reference_number} reopened", body="Your dispute reopened this grievance.")
+    # Extension 07: idempotently escalate one level on citizen dispute
+    from app.services.extensions import escalate_grievance_once
+    dispute_count = db.query(Dispute).filter(Dispute.grievance_id == grievance.id).count()
+    escalate_grievance_once(
+        db,
+        grievance=grievance,
+        trigger_key=f"dispute-{grievance.id}-{dispute_count}",
+        trigger_type="CITIZEN_DISPUTE",
+        reason=reason,
+        next_deadline_hours=24,
+    )
+    notify(db, user_id=user.id, grievance_id=grievance.id, template="COMPLAINT_REOPENED", title=f"{grievance.reference_number} reopened", body="Your dispute reopened and escalated this grievance.")
     audit(db, actor=user.id, actor_role="CITIZEN", action="DISPUTE_REOPENED", explanation=reason[:240], grievance_id=grievance.id, policy_rule="DISPUTE_AUTO_REOPEN")
+
+
+# Mount HackFusion 4.0 Extensions (01–07) & WorkOrders router
+from app.api.v1.extensions_router import router as extensions_router  # noqa: E402
+router.include_router(extensions_router)

@@ -48,6 +48,9 @@ class SubmitIn(DraftIn):
     confirmed: bool
     priority: str = "Medium"
     translated_text: str | None = None
+    idempotency_key: str | None = None
+    affected_population: str = "street"
+    extra_fields: dict | None = None
 
 
 class StatusIn(BaseModel):

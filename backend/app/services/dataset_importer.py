@@ -165,6 +165,8 @@ def import_hackfusion_datasets(db: Session, raw_dir: Path, actor_id: str) -> dic
                         description=row.get("service_scope", ""),
                         jurisdiction_scope=row.get("jurisdiction_mapping") or row.get("jurisdiction_type", ""),
                         contact_email=row.get("contact_email_demo", ""),
+                        mock_webhook_id=row.get("mock_webhook_id", ""),
+                        contact_channel=row.get("contact_channel", "Mock email + mock webhook"),
                         source_ref="department_directory.csv",
                         is_demo=False,
                     )
@@ -177,6 +179,8 @@ def import_hackfusion_datasets(db: Session, raw_dir: Path, actor_id: str) -> dic
                     dept.description = row.get("service_scope", dept.description)
                     dept.jurisdiction_scope = row.get("jurisdiction_mapping") or dept.jurisdiction_scope
                     dept.contact_email = row.get("contact_email_demo") or dept.contact_email
+                    dept.mock_webhook_id = row.get("mock_webhook_id") or dept.mock_webhook_id
+                    dept.contact_channel = row.get("contact_channel") or dept.contact_channel
                     dept.source_ref = "department_directory.csv"
                     dept.is_demo = False
                 if _ensure_dept_officer(db, dept, idx):
@@ -201,6 +205,8 @@ def import_hackfusion_datasets(db: Session, raw_dir: Path, actor_id: str) -> dic
                 sla_hours = sla_days * 24
                 sensitive = _to_bool(row.get("sensitive"))
                 hide_identity = _to_bool(row.get("identity_hiding"))
+                auto_allowed = _to_bool(row.get("auto_resolution_allowed")) if row.get("auto_resolution_allowed") != "" else (not sensitive)
+                default_assignee = row.get("default_assignee", "")
 
                 cat = db.scalar(select(GrievanceCategory).where(GrievanceCategory.code == code))
                 if cat is None:
@@ -211,6 +217,8 @@ def import_hackfusion_datasets(db: Session, raw_dir: Path, actor_id: str) -> dic
                         department_id=dept.id if dept else None,
                         is_sensitive=sensitive,
                         hide_identity=hide_identity,
+                        auto_resolution_allowed=auto_allowed,
+                        default_assignee=default_assignee,
                         default_sla_hours=sla_hours,
                         source_row_json=json.dumps(row, ensure_ascii=False),
                         is_demo=False,
@@ -224,6 +232,8 @@ def import_hackfusion_datasets(db: Session, raw_dir: Path, actor_id: str) -> dic
                     cat.department_id = dept.id if dept else cat.department_id
                     cat.is_sensitive = sensitive
                     cat.hide_identity = hide_identity
+                    cat.auto_resolution_allowed = auto_allowed
+                    cat.default_assignee = default_assignee
                     cat.default_sla_hours = sla_hours
                     cat.source_row_json = json.dumps(row, ensure_ascii=False)
                     cat.is_demo = False

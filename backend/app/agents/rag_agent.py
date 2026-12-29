@@ -3,6 +3,7 @@
 from sqlalchemy.orm import Session
 
 from app.rag.vector_store import vector_store
+from app.services.security_guard import scan_for_prompt_injection
 
 
 def run_rag_agent(
@@ -15,12 +16,23 @@ def run_rag_agent(
 ) -> list[dict]:
     """
     Retrieves top-k similar historical cases as supporting evidence only.
-    Never overrides category master policy.
+    Sanitizes retrieved text for prompt injection and never overrides category master policy.
     """
-    return vector_store.search(
+    cases = vector_store.search(
         db,
         text=text,
         category_code=category_code,
         district=district,
         top_k=top_k,
     )
+    safe_cases: list[dict] = []
+    for c in cases:
+        summary = c.get("resolution_summary") or c.get("description") or ""
+        scan = scan_for_prompt_injection(summary, source="rag_case")
+        enriched = dict(c)
+        if scan.flagged:
+            enriched["prompt_injection_flagged"] = True
+            enriched["prompt_injection_reason"] = scan.reason
+            enriched["resolution_summary"] = scan.sanitized_text
+        safe_cases.append(enriched)
+    return safe_cases

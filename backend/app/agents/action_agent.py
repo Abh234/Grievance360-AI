@@ -10,6 +10,7 @@ from app.models import (
     AiDecision,
     Assignment,
     AuditLog,
+    Department,
     Escalation,
     Grievance,
     GrievanceCategory,
@@ -17,6 +18,7 @@ from app.models import (
     IncidentGroup,
     Officer,
 )
+from app.services.extensions import ensure_work_order
 
 
 def run_action_agent(
@@ -137,8 +139,19 @@ def run_action_agent(
         )
         actions_taken.append("PREEMPTIVE_ESCALATION_CREATED")
 
-    # Mock webhook dispatch recorded in audit
-    webhook_ref = f"MOCK-WEBHOOK-{classification.get('department_code') or 'DEPT'}"
+    # Mock work order & webhook dispatch (idempotent per grievance + policy version)
+    dept = db.get(Department, category.department_id) if category.department_id else None
+    wo, wo_created = ensure_work_order(
+        db,
+        grievance=grievance,
+        department=dept,
+        assignee=getattr(category, "default_assignee", ""),
+        summary=f"Routed {grievance.reference_number} ({category.code}) under policy V{getattr(category, 'version', 1)}",
+        policy_version=int(getattr(category, "version", 1) or 1),
+        idempotency_key=f"wo-{grievance.id}-V{getattr(category, 'version', 1)}",
+    )
+    webhook_ref = wo.mock_webhook_id or f"MOCK-WEBHOOK-{classification.get('department_code') or 'DEPT'}"
+    actions_taken.append(f"WORK_ORDER:{wo.work_order_code}:{'CREATED' if wo_created else 'EXISTING'}")
     actions_taken.append(f"MOCK_WEBHOOK_DISPATCHED:{webhook_ref}")
 
     policy_rule = policy.get("policy_rule", "ROUTINE_ROUTING_ALLOWED")

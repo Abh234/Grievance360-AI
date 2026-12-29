@@ -46,6 +46,7 @@ function getNavItems(role: UserRole, unreadCount: number): NavItem[] {
       { to: '/citizen/submit', labelKey: 'nav.submit', icon: FilePlus2 },
       { to: '/citizen/chat', labelKey: 'nav.chat', icon: Bot },
       { to: '/citizen/complaints', labelKey: 'nav.myComplaints', icon: ClipboardList },
+      { to: '/extensions', labelKey: 'Integrity Lab (01–07)', icon: ShieldCheck },
       { to: '/citizen/notifications', labelKey: 'nav.notifications', icon: Bell, badge: unreadCount },
       { to: '/citizen/feedback', labelKey: 'nav.feedback', icon: MessageSquareHeart },
       { to: '/citizen/profile', labelKey: 'nav.profile', icon: UserCircle },
@@ -58,6 +59,7 @@ function getNavItems(role: UserRole, unreadCount: number): NavItem[] {
       { to: '/officer/review', labelKey: 'nav.reviewQueue', icon: ShieldAlert },
       { to: '/officer/incidents', labelKey: 'nav.incidents', icon: GitMerge },
       { to: '/officer/escalations', labelKey: 'nav.escalations', icon: Timer },
+      { to: '/extensions', labelKey: 'Extensions Lab (01–07)', icon: ShieldCheck },
       { to: '/officer/reports', labelKey: 'nav.reports', icon: BarChart3 },
       { to: '/officer/profile', labelKey: 'nav.profile', icon: UserCircle },
     ]
@@ -70,6 +72,7 @@ function getNavItems(role: UserRole, unreadCount: number): NavItem[] {
     { to: '/admin/policies', labelKey: 'nav.policies', icon: Scale },
     { to: '/admin/slas', labelKey: 'nav.slas', icon: Timer },
     { to: '/admin/agents', labelKey: 'nav.agents', icon: Bot },
+    { to: '/extensions', labelKey: 'Extensions Lab (01–07)', icon: ShieldCheck },
     { to: '/admin/analytics', labelKey: 'nav.reports', icon: BarChart3 },
     { to: '/admin/audit', labelKey: 'nav.audit', icon: FileText },
     { to: '/admin/settings', labelKey: 'nav.settings', icon: Settings },

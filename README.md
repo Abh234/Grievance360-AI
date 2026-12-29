@@ -245,7 +245,27 @@ All endpoints are served under `/api/v1` and documented interactively at `/docs`
 
 ---
 
-## 13. Screenshots
+## 13. HackFusion 4.0 Extensions (All 7 Implemented) & Official Policy Packs (V2–V4)
+
+All **7 required HackFusion 4.0 extensions** are built, tested (`27/27` passing pytest), and accessible in a single interactive **Integrity Lab (`01–07`)** at `/extensions` (from Citizen, Officer, and Admin portals):
+
+| Extension | Capability | Key Endpoints |
+| :--- | :--- | :--- |
+| **01. Live Policy & Schema Changes** | Loads official `V2`, `V3`, `V4` CSV packs (`D001–D028`, `C001–C060`, `fields.csv`, `local_rules.csv`, `8,000` `policy_cases.csv`/ver) live without restart; strict ordering, constraint checks, idempotency | `GET /api/v1/extensions/policy/packs`, `POST /api/v1/extensions/policy/packs/{V2\|V3\|V4}/apply`, `GET /api/v1/extensions/policy/fields`, `POST /api/v1/extensions/policy/evaluate-cases` |
+| **02. Prompt Injection Shield** | EN/MR/HI adversarial input scanner on complaints & retrieved RAG cases; blocks unauthorized actions while keeping genuine civic complaint flowing | `POST /api/v1/extensions/security/scan` |
+| **03. Task Dependencies & Loop Guard** | Linked department tasks (`Water + Electricity` parallel, `Road` blocked), parent closure guard, and `A → B → A` loop detection escalating to Senior Officer | `GET/POST /api/v1/extensions/grievances/{id}/tasks`, `POST /api/v1/extensions/tasks/{id}/transfer` |
+| **04. Field Verification & Anti-Spoofing** | SHA-256 + 64-bit dHash perceptual hash + EXIF timestamp/GPS check (`PLAUSIBLE_MATCH` / `SUSPICIOUS` / `UNCERTAIN`), always requiring human confirmation | `POST /api/v1/extensions/grievances/{id}/verify-photos` |
+| **05. Silent Citizens & Offline Retry** | Persistent resumable drafts, `idempotency_key` deduplication on `POST /api/v1/grievances`, and reminders (*silence never counts as closure*) | `GET/POST /api/v1/extensions/drafts`, `POST /api/v1/extensions/reminders/scan` |
+| **06. Recurring vs Burst Hotspots** | Distinguishes short bursts (`<14d`, single incident) from recurring systemic defects across months with cited IDs and preventive recommendations | `GET /api/v1/extensions/hotspots/recurring` |
+| **07. Simulated Clock & Escalations** | One-click simulated clock advance with idempotent `L0 Duty → L1 Supervisor → L2 Senior → L3 Human Intervention` escalations | `GET /api/v1/extensions/clock`, `POST /api/v1/extensions/clock/advance` |
+
+See [DEMO_PLAYBOOK.md](DEMO_PLAYBOOK.md) for the exact step-by-step judging script.
+
+### Submission Links (Update before final submission)
+- **Public Observability Trace Link (Langfuse):** `[ADD_PUBLIC_LANGFUSE_TRACE_URL]` *(configure `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env`)*
+- **Demo Walkthrough Video (2–5 min):** `[ADD_DEMO_VIDEO_URL]`
+
+## 14. Screenshots
 
 > Add verified screenshots of your running Citizen, Officer, and Admin portals under `docs/screenshots/` and link them here before your final showcase.
 
