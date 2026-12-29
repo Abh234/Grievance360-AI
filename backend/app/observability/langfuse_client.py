@@ -74,14 +74,32 @@ class ObservabilityTracer:
         )
         if self._lf is not None:
             try:
-                trace = self._lf.trace(id=workflow_id, name="grievance360_workflow", metadata={"grievance_id": grievance_id})
-                trace.span(
-                    name=agent_name,
-                    metadata=safe_payload,
-                    output={"status": status, "latency_ms": latency_ms, "token_usage": token_usage},
-                )
+                if hasattr(self._lf, "start_as_current_observation"):
+                    # Langfuse Python SDK v3/v4/v5 (OpenTelemetry-based)
+                    with self._lf.start_as_current_observation(
+                        name=f"grievance360:{agent_name}",
+                        as_type="span",
+                        input={"workflow_id": workflow_id, "grievance_id": grievance_id},
+                        metadata={**safe_payload, "workflow_id": workflow_id, "grievance_id": grievance_id},
+                    ) as obs:
+                        obs.update(
+                            output={"status": status, "latency_ms": latency_ms, "token_usage": token_usage}
+                        )
+                    self._lf.flush()
+                elif hasattr(self._lf, "trace"):
+                    # Legacy Langfuse SDK v2 fallback
+                    trace = self._lf.trace(
+                        id=workflow_id,
+                        name="grievance360_workflow",
+                        metadata={"grievance_id": grievance_id},
+                    )
+                    trace.span(
+                        name=agent_name,
+                        metadata=safe_payload,
+                        output={"status": status, "latency_ms": latency_ms, "token_usage": token_usage},
+                    )
             except Exception as exc:
-                logger.debug("Langfuse span forward failed: %s", exc)
+                logger.warning("Langfuse span forward failed: %s", exc)
         return trace_id
 
 
