@@ -35,7 +35,9 @@ from app.models import (
 )
 from app.services.extensions import ensure_work_order
 
-WORKSPACE_PARENT = Path(__file__).resolve().parents[4]  # C:\abhay
+REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_POLICY_PACKS_DIR = REPO_ROOT / "data" / "policy_packs"
+WORKSPACE_PARENT = Path(__file__).resolve().parents[4]  # fallback parent folder
 REQUIRED_PACK_FILES = (
     "department_directory.csv",
     "grievance_category_master.csv",
@@ -59,7 +61,11 @@ def _read_csv_rows(path: Path) -> tuple[list[str], list[dict[str, str]]]:
 
 
 def _pack_dir(version_label: str) -> Path:
-    return WORKSPACE_PARENT / version_label.strip().upper()
+    ver = version_label.strip().upper()
+    repo_dir = REPO_POLICY_PACKS_DIR / ver
+    if repo_dir.exists() and repo_dir.is_dir():
+        return repo_dir
+    return WORKSPACE_PARENT / ver
 
 
 def inspect_available_packs(db: Session) -> list[dict[str, Any]]:
