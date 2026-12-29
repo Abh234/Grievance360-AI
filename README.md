@@ -267,7 +267,13 @@ See [DEMO_PLAYBOOK.md](DEMO_PLAYBOOK.md) for the exact step-by-step judging scri
 
 ## 14. Screenshots
 
-> Add verified screenshots of your running Citizen, Officer, and Admin portals under `docs/screenshots/` and link them here before your final showcase.
+| Public Portal Home | Citizen Dashboard |
+| :---: | :---: |
+| ![Public Portal](docs/screenshots/01_home.png) | ![Citizen Dashboard](docs/screenshots/02_citizen_dashboard.png) |
+
+| Officer Operations Dashboard | Integrity Lab (Extensions 01–07) |
+| :---: | :---: |
+| ![Officer Dashboard](docs/screenshots/03_officer_dashboard.png) | ![Integrity Lab](docs/screenshots/04_integrity_lab.png) |
 
 ---
 
