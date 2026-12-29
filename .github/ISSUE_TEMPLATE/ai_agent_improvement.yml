@@ -1,0 +1,27 @@
+name: AI Agent Improvement
+description: Suggest enhancements to any of the 8 LangGraph agents, RAG, or Policy gates
+title: "[AI Agent]: "
+labels: ["ai-agents"]
+body:
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Target Agent
+      options:
+        - Intake Agent
+        - Classification Agent
+        - RAG Agent (FAISS)
+        - Duplicate Agent
+        - Policy Agent
+        - Predictive Agent
+        - Action Agent
+        - Supervisor Agent
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: Proposed Improvement & Safety Verification
+      description: Describe the change and confirm it preserves mandatory human-review and non-auto-close safety rules.
+    validations:
+      required: true

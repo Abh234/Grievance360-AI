@@ -1,0 +1,6 @@
+Place the 3 official CSV files here before running `python inspect_datasets.py`:
+1. department_directory.csv
+2. grievance_category_master.csv
+3. mock_grievance_history.csv
+
+Do not modify the original official files. Keep untouched copies here.

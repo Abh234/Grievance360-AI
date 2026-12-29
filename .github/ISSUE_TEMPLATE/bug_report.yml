@@ -1,0 +1,41 @@
+name: Bug Report
+description: Report a defect in the frontend, backend, or AI workflow
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what went wrong.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Portal / Module
+      options:
+        - Citizen Portal
+        - Officer Portal
+        - Admin Portal
+        - FastAPI Backend
+        - LangGraph AI Agents
+        - Database / Migrations
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Click '...'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true

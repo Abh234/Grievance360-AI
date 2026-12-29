@@ -1,0 +1,23 @@
+name: UI/UX Improvement
+description: Propose visual, accessibility, or multilingual UI enhancements
+title: "[UI/UX]: "
+labels: ["ui-ux"]
+body:
+  - type: dropdown
+    id: portal
+    attributes:
+      label: Target Interface
+      options:
+        - Public Website
+        - Citizen Portal
+        - Officer Portal
+        - Admin Portal
+        - Multilingual (EN / MR / HI)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Design / Usability Improvement Details
+    validations:
+      required: true

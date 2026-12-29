@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose a new capability for Grievance360 AI
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: What problem does this feature solve for citizens, officers, or admins?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: List verifiable outcomes or API/UI requirements.
+    validations:
+      required: true
