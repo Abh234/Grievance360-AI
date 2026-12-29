@@ -262,7 +262,7 @@ All **7 required HackFusion 4.0 extensions** are built, tested (`27/27` passing 
 See [DEMO_PLAYBOOK.md](DEMO_PLAYBOOK.md) for the exact step-by-step judging script.
 
 ### Submission Links (Update before final submission)
-- **Public Observability Trace Link (Langfuse):** `[ADD_PUBLIC_LANGFUSE_TRACE_URL]` *(configure `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env`)*
+- **Public Observability Trace Link (Langfuse):** [View Live Policy Gate Trace on Langfuse](https://cloud.langfuse.com/project/cmy9773lk01toad0eoxc1vzoy/traces/702c4c808da1bc2e231695473c43f343?observation=f015ba2c891e9386) *(Project: `Grievance360-AI` — [All Traces](https://cloud.langfuse.com/project/cmy9773lk01toad0eoxc1vzoy/traces))*
 - **Demo Walkthrough Video (2–5 min):** `[ADD_DEMO_VIDEO_URL]`
 
 ## 14. Screenshots
