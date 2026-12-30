@@ -12,6 +12,7 @@ import {
   HeartPulse,
   Lightbulb,
   Lock,
+  PhoneCall,
   Route,
   Search,
   ShieldCheck,
@@ -97,6 +98,13 @@ export function HomePage() {
                 <Search className="w-4 h-4" />
                 {t('hero.trackCta')}
               </Link>
+              <a
+                href="tel:+919511841275"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition-colors shadow-md"
+              >
+                <PhoneCall className="w-4 h-4" />
+                Call Helpline: 9511841275
+              </a>
             </div>
             <div className="grid grid-cols-4 gap-4 max-w-lg pt-4 border-t border-white/15">
               <div>

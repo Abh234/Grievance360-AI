@@ -11,6 +11,7 @@ import {
   Loader2,
   MessageSquareHeart,
   Mic,
+  PhoneCall,
   Search,
 } from 'lucide-react'
 import {
@@ -81,10 +82,19 @@ export function CitizenDashboard() {
           greeting={`Welcome, ${user?.full_name}!`}
           subtitle="Your Voice. Our Responsibility. Submit grievances in Marathi, Hindi, or English and track live progress from the database."
           rightContent={
-            <div className="hidden md:block bg-white/85 backdrop-blur border border-blue-200 rounded-2xl px-5 py-3.5 text-center shadow-xs">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#52607A]">Resolution Rate</div>
+            <div className="flex items-center gap-3">
+              <a
+                href="tel:+919511841275"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors shadow-sm"
+              >
+                <PhoneCall className="w-4 h-4" />
+                Call AI Helpline (9511841275)
+              </a>
+              <div className="hidden md:block bg-white/85 backdrop-blur border border-blue-200 rounded-2xl px-5 py-3.5 text-center shadow-xs">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#52607A]">Resolution Rate</div>
               <div className="text-2xl font-extrabold text-[#12345A]">{data ? `${data.service_level_pct}%` : '—'}</div>
               <div className="tricolor-bar rounded-full mt-2" />
+            </div>
             </div>
           }
         >
