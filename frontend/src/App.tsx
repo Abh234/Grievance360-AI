@@ -32,6 +32,7 @@ import {
 
 import { AdminDashboard } from './pages/admin/AdminDashboard'
 import { IntegrityCommandCenterPage } from './pages/shared/IntegrityCommandCenterPage'
+import { WhatsAppBotPage } from './pages/citizen/WhatsAppBotPage'
 import {
   AdminAgentsPage,
   AdminAuditPage,
@@ -92,6 +93,7 @@ export default function App() {
 
           {/* HackFusion 4.0 Extensions Command Center (All 7 Extensions) */}
           <Route path="/extensions" element={<ProtectedRoute allowedRoles={['CITIZEN', 'OFFICER', 'ADMIN']}><IntegrityCommandCenterPage /></ProtectedRoute>} />
+          <Route path="/whatsapp" element={<ProtectedRoute allowedRoles={['CITIZEN', 'OFFICER', 'ADMIN']}><WhatsAppBotPage /></ProtectedRoute>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

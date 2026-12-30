@@ -227,7 +227,7 @@ export function CitizenSubmitPage() {
 
   return (
     <PortalLayout title="Submit Grievance">
-      <div className="max-w-4xl mx-auto space-y-5">
+      <div className="max-w-4xl mx-auto space-y-5 min-w-0 overflow-x-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-[#12345A]">Submit a Grievance</h1>
@@ -274,7 +274,7 @@ export function CitizenSubmitPage() {
         )}
 
         <form onSubmit={handleGenerateDraft} className="gov-card p-6 space-y-4">
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4 min-w-0">
             <div>
               <label className="block text-xs font-semibold text-[#12345A] mb-1">Language</label>
               <select
