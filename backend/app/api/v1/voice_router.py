@@ -163,8 +163,12 @@ class BolnaCallTriggerIn(BaseModel):
 @router.post("/bolna-call")
 def trigger_bolna_outbound_call(body: BolnaCallTriggerIn):
     """Trigger a REAL outbound Marathi/Hindi/English AI voice call via Bolna.ai to the phone number."""
-    api_key = os.getenv("BOLNA_API_KEY", "").strip()
-    agent_id = (body.agent_id or os.getenv("BOLNA_AGENT_ID", "42e8fc2d-fc20-4f2e-9146-24ad45d3546a")).strip()
+    from dotenv import dotenv_values
+    from pathlib import Path
+    env_file = Path(__file__).resolve().parents[4] / ".env"
+    env_vals = dotenv_values(env_file) if env_file.exists() else {}
+    api_key = (os.getenv("BOLNA_API_KEY") or env_vals.get("BOLNA_API_KEY") or "").strip()
+    agent_id = (body.agent_id or os.getenv("BOLNA_AGENT_ID") or env_vals.get("BOLNA_AGENT_ID") or "42e8fc2d-fc20-4f2e-9146-24ad45d3546a").strip()
 
     digits = re.sub(r"\D", "", body.phone or "")
     if len(digits) == 10:
