@@ -273,6 +273,9 @@ def submit_grievance(
     idempotency_key: str | None = None,
     affected_population: str = "street",
     extra_fields: dict | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    is_anonymous: bool = False,
 ) -> Grievance:
     # Extension 05: offline retry idempotency — same key returns the existing grievance!
     if idempotency_key:
@@ -302,6 +305,13 @@ def submit_grievance(
     ext_data = extra_fields or {}
     missing_dyn = [f for f in req_dyn if not str(ext_data.get(f, "")).strip()]
 
+    import hashlib
+    anon_plain_token = None
+    anon_hash = None
+    if is_anonymous:
+        anon_plain_token = f"ANON-{secrets.token_hex(4).upper()}"
+        anon_hash = hashlib.sha256(anon_plain_token.encode("utf-8")).hexdigest()
+
     grievance = Grievance(
         reference_number=next_reference(db),
         citizen_id=citizen.id,
@@ -323,7 +333,10 @@ def submit_grievance(
         prompt_injection_flagged=inj.flagged,
         prompt_injection_reason=inj.reason,
         is_sensitive=bool(category.is_sensitive),
-        hide_identity=bool(category.hide_identity),
+        hide_identity=bool(category.hide_identity or is_anonymous),
+        is_anonymous=bool(is_anonymous),
+        verified_genuine_anon=bool(is_anonymous and citizen.is_verified),
+        anon_token_hash=anon_hash,
         policy_status="PENDING",
         ai_confidence=confidence,
         sla_deadline=now + timedelta(hours=category.default_sla_hours),
@@ -331,6 +344,8 @@ def submit_grievance(
     )
     db.add(grievance)
     db.flush()
+    if anon_plain_token:
+        grievance._anon_tracking_code = anon_plain_token  # transient, returned once to submitter only
 
     if inj.flagged:
         audit(
@@ -351,6 +366,8 @@ def submit_grievance(
             taluka=taluka,
             village_ward=village_ward,
             address_landmark=landmark,
+            latitude=latitude,
+            longitude=longitude,
         )
     )
     db.flush()
@@ -391,6 +408,12 @@ def submit_grievance(
 
 
 def mask_citizen(grievance: Grievance, viewer: User) -> tuple[str, str | None]:
+    # TRUE ZERO-EXPOSURE ANONYMITY: hidden from EVERYONE — even SUPER ADMIN & OFFICERS!
+    if getattr(grievance, "is_anonymous", False):
+        if viewer.id == grievance.citizen_id:
+            return "You (Anonymous — Hidden from Admin & Officers)", None
+        badge = "Anonymous Citizen (Verified Genuine)" if getattr(grievance, "verified_genuine_anon", False) else "Anonymous Citizen"
+        return badge, None
     if grievance.hide_identity and viewer.role != "ADMIN" and viewer.id != grievance.citizen_id:
         return "Protected identity", None
     return grievance.citizen.full_name, grievance.citizen.mobile

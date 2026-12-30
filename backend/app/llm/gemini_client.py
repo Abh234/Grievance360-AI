@@ -1,7 +1,11 @@
+import contextvars
 import json
 import logging
 import re
 import time
+
+# Allows latency-critical webhooks (e.g. Twilio WhatsApp 15s timeout) to run fast deterministic path
+fast_webhook_mode: contextvars.ContextVar[bool] = contextvars.ContextVar("fast_webhook_mode", default=False)
 from typing import TypeVar
 
 from pydantic import BaseModel
@@ -64,6 +68,12 @@ class GeminiClient:
         schema: type[T],
         retries: int = 2,
     ) -> tuple[T | None, GeminiResponse]:
+        if fast_webhook_mode.get():
+            return None, GeminiResponse(
+                model="fast-webhook-deterministic",
+                used_llm=False,
+                error="Skipped LLM in fast webhook mode (<15s Twilio SLA).",
+            )
         client = self._get_client()
         if client is None:
             return None, GeminiResponse(
@@ -101,8 +111,11 @@ class GeminiClient:
             except Exception as exc:
                 last_err = str(exc)
                 logger.warning("Gemini call attempt %d failed: %s", attempt + 1, exc)
+                # Fast-fail on 503/429 high-demand so webhooks (e.g. Twilio 15s timeout) stay snappy
+                if any(tok in last_err for tok in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")):
+                    break
                 if attempt < retries:
-                    time.sleep(0.4 * (attempt + 1))
+                    time.sleep(0.2 * (attempt + 1))
 
         return None, GeminiResponse(
             model="deterministic-fallback",

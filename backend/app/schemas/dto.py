@@ -51,6 +51,9 @@ class SubmitIn(DraftIn):
     idempotency_key: str | None = None
     affected_population: str = "street"
     extra_fields: dict | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    is_anonymous: bool = False
 
 
 class StatusIn(BaseModel):

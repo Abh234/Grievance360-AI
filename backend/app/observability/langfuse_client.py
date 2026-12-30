@@ -85,7 +85,7 @@ class ObservabilityTracer:
                         obs.update(
                             output={"status": status, "latency_ms": latency_ms, "token_usage": token_usage}
                         )
-                    self._lf.flush()
+                    # Do NOT block webhook responses with synchronous flush(); SDK batches in background
                 elif hasattr(self._lf, "trace"):
                     # Legacy Langfuse SDK v2 fallback
                     trace = self._lf.trace(

@@ -6,18 +6,21 @@ policy gate, prompt-injection shield, idempotency, and AI_SYSTEM audit log.
 """
 
 import json
+import os
 import re
 import secrets
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape as xml_escape
 
-from fastapi import APIRouter, Depends, Form, Response
+import httpx
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import hash_password
+from app.llm.gemini_client import fast_webhook_mode
 from app.models import CitizenProfile, Grievance, User
 from app.services.extensions import escalate_grievance_once
 from app.services.platform import audit, build_draft, change_status, submit_grievance
@@ -292,7 +295,7 @@ def _process_whatsapp_message(
 
 def _twiml_response(message: str) -> Response:
     xml = f'<?xml version="1.0" encoding="UTF-8"?><Response><Message>{xml_escape(message)}</Message></Response>'
-    return Response(content=xml, media_type="application/xml")
+    return Response(content=xml.encode("utf-8"), media_type="text/xml; charset=utf-8")
 
 
 class WhatsAppSimIn(BaseModel):
@@ -327,14 +330,18 @@ def twilio_whatsapp_webhook(
     MessageSid: str = Form(default=""),
     db: Session = Depends(get_db),
 ):
-    """Real Twilio WhatsApp Sandbox webhook — returns TwiML XML directly to user's WhatsApp."""
-    result = _process_whatsapp_message(
-        db,
-        raw_from=From,
-        body=Body,
-        profile_name=ProfileName,
-        message_sid=MessageSid,
-    )
+    """Real Twilio WhatsApp Sandbox webhook — returns TwiML XML directly to user's WhatsApp (<2s SLA)."""
+    tok = fast_webhook_mode.set(True)
+    try:
+        result = _process_whatsapp_message(
+            db,
+            raw_from=From,
+            body=Body,
+            profile_name=ProfileName,
+            message_sid=MessageSid,
+        )
+    finally:
+        fast_webhook_mode.reset(tok)
     return _twiml_response(result["reply"])
 
 
@@ -355,3 +362,75 @@ def simulate_whatsapp(body: WhatsAppSimIn, db: Session = Depends(get_db)):
         "message_sid": sid,
         "twiml_preview": twiml_preview,
     }
+
+
+# ---------------------------------------------------------------------------
+# Official Meta WhatsApp Cloud API Webhook (Free 1,000 conversations/month)
+# ---------------------------------------------------------------------------
+def _send_meta_whatsapp_reply(to_phone_digits: str, text: str) -> dict:
+    token = os.getenv("META_WHATSAPP_TOKEN", "").strip()
+    phone_id = os.getenv("META_PHONE_NUMBER_ID", "").strip()
+    if not token or not phone_id:
+        return {"sent": False, "reason": "META_WHATSAPP_TOKEN or META_PHONE_NUMBER_ID not configured in .env"}
+    url = f"https://graph.facebook.com/v21.0/{phone_id}/messages"
+    try:
+        resp = httpx.post(
+            url,
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            json={
+                "messaging_product": "whatsapp",
+                "to": re.sub(r"\D", "", to_phone_digits),
+                "type": "text",
+                "text": {"body": text[:4000]},
+            },
+            timeout=10.0,
+        )
+        return {"sent": resp.status_code in (200, 201), "status_code": resp.status_code, "response": resp.text[:300]}
+    except Exception as exc:
+        return {"sent": False, "error": str(exc)[:200]}
+
+
+@router.get("/meta-webhook")
+def meta_whatsapp_verify(
+    hub_mode: str | None = Query(default=None, alias="hub.mode"),
+    hub_verify_token: str | None = Query(default=None, alias="hub.verify_token"),
+    hub_challenge: str | None = Query(default=None, alias="hub.challenge"),
+):
+    """Meta WhatsApp Cloud API webhook verification handshake."""
+    expected = os.getenv("META_VERIFY_TOKEN", "grievance360-meta").strip()
+    if hub_mode == "subscribe" and hub_verify_token == expected and hub_challenge is not None:
+        return Response(content=hub_challenge, media_type="text/plain")
+    raise HTTPException(status_code=403, detail="Meta webhook verification failed.")
+
+
+@router.post("/meta-webhook")
+async def meta_whatsapp_incoming(request: Request, db: Session = Depends(get_db)):
+    """Receive official Meta WhatsApp Cloud API messages and reply directly via Graph API."""
+    payload = await request.json()
+    entries = payload.get("entry") or []
+    handled = 0
+    last_send = None
+    for entry in entries:
+        for change in entry.get("changes") or []:
+            value = change.get("value") or {}
+            contacts = {c.get("wa_id"): (c.get("profile") or {}).get("name", "") for c in (value.get("contacts") or [])}
+            for msg in value.get("messages") or []:
+                if msg.get("type") != "text":
+                    continue
+                wa_from = msg.get("from", "")
+                msg_body = (msg.get("text") or {}).get("body", "")
+                msg_id = msg.get("id", "")
+                tok = fast_webhook_mode.set(True)
+                try:
+                    result = _process_whatsapp_message(
+                        db,
+                        raw_from=wa_from,
+                        body=msg_body,
+                        profile_name=contacts.get(wa_from, ""),
+                        message_sid=msg_id,
+                    )
+                finally:
+                    fast_webhook_mode.reset(tok)
+                last_send = _send_meta_whatsapp_reply(wa_from, result["reply"])
+                handled += 1
+    return {"status": "ok", "handled": handled, "meta_reply": last_send}

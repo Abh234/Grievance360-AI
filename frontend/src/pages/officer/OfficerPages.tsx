@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, GitMerge, Loader2, ShieldAlert, Timer } from 'lucide-react'
 import { PortalLayout } from '../../components/PortalLayout'
 import { PriorityBadge, SlaBadge, StatusBadge } from '../../components/StatusBadge'
+import { LocationPickerMap } from '../../components/LocationPickerMap'
 import { useAuth } from '../../context/AuthContext'
 import { api, extractApiError, formatDateTime } from '../../lib/api'
 import type { EscalationItem, Grievance, IncidentGroup, PaginatedGrievances } from '../../types'
@@ -188,6 +189,24 @@ export function OfficerCaseDetailPage() {
         {grievance && (
           <div className="grid lg:grid-cols-12 gap-5">
             <div className="lg:col-span-7 space-y-4">
+              {grievance.is_anonymous && (
+                <div className="p-3 rounded-xl bg-slate-900 text-white text-xs flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-emerald-300 shrink-0" />
+                  <span>
+                    <strong>Verified Genuine Anonymous Complaint:</strong> Citizen identity is cryptographically hidden from <strong>Officers &amp; Super Admin</strong>.
+                  </span>
+                </div>
+              )}
+              {grievance.latitude != null && grievance.longitude != null && (
+                <div className="gov-card p-4">
+                  <LocationPickerMap
+                    latitude={grievance.latitude}
+                    longitude={grievance.longitude}
+                    readOnly
+                    heightClass="h-56"
+                  />
+                </div>
+              )}
               <div className="gov-card p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                   <div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, Download, FileCheck2, Loader2, Printer, ShieldAlert, Sparkles } from 'lucide-react'
 import { PortalLayout } from '../../components/PortalLayout'
 import { StatusBadge } from '../../components/StatusBadge'
+import { LocationPickerMap } from '../../components/LocationPickerMap'
 import { api, downloadGrievanceReceipt, extractApiError, formatDateTime } from '../../lib/api'
 import type { Category, DraftResponse, Grievance } from '../../types'
 
@@ -22,6 +23,9 @@ export function CitizenSubmitPage() {
     village_ward: '',
     landmark: '',
     priority: 'Medium',
+    latitude: null as number | null,
+    longitude: null as number | null,
+    is_anonymous: false,
   })
   const [draft, setDraft] = useState<DraftResponse | null>(null)
   const [editedTranslation, setEditedTranslation] = useState('')
@@ -163,6 +167,22 @@ export function CitizenSubmitPage() {
             <div><strong>Category:</strong> {submitted.category_name || 'Pending Classification'}</div>
             <div><strong>Submitted On:</strong> {formatDateTime(submitted.created_at)}</div>
             <div><strong>SLA Deadline:</strong> {submitted.sla_deadline ? formatDateTime(submitted.sla_deadline) : 'As per policy'}</div>
+            {submitted.latitude != null && submitted.longitude != null && (
+              <div><strong>Pinned GPS:</strong> <span className="font-mono">{submitted.latitude.toFixed(6)}, {submitted.longitude.toFixed(6)}</span></div>
+            )}
+            {submitted.is_anonymous && (
+              <div className="mt-2 p-2.5 rounded-lg bg-slate-900 text-white space-y-1">
+                <div className="font-bold text-emerald-300">🔒 Zero-Exposure Anonymous Complaint Verified</div>
+                <div className="text-[11px] text-slate-200">
+                  Your identity is hidden from <strong>EVERYONE — including Officers &amp; Super Admin</strong>.
+                </div>
+                {submitted.anonymous_tracking_code && (
+                  <div className="text-[11px] pt-1">
+                    Save this ONE-TIME anonymous code: <strong className="font-mono text-amber-300">{submitted.anonymous_tracking_code}</strong>
+                  </div>
+                )}
+              </div>
+            )}
             {submitted.is_sensitive && (
               <div className="text-amber-800 font-semibold pt-1">
                 Sensitive case protection applied: Identity is protected and human review is mandatory.
@@ -308,6 +328,41 @@ export function CitizenSubmitPage() {
             <input placeholder="Ward / Locality" value={form.village_ward} onChange={(e) => setForm({ ...form, village_ward: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             <input placeholder="Landmark" value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
           </div>
+
+          {/* Interactive Exact Location Map (GPS + Pin & Point) */}
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <LocationPickerMap
+              latitude={form.latitude}
+              longitude={form.longitude}
+              onChange={({ lat, lng, addressLabel }) => {
+                setForm((prev) => ({
+                  ...prev,
+                  latitude: lat,
+                  longitude: lng,
+                  landmark: prev.landmark || (addressLabel ? addressLabel.split(',').slice(0, 2).join(', ') : prev.landmark),
+                }))
+              }}
+            />
+          </div>
+
+          {/* True Zero-Exposure Anonymous Complaint Toggle (Hidden even from Super Admin) */}
+          <label className="flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-[#12345A]/40 cursor-pointer transition">
+            <input
+              type="checkbox"
+              checked={form.is_anonymous}
+              onChange={(e) => setForm({ ...form, is_anonymous: e.target.checked })}
+              className="mt-0.5 h-4 w-4 accent-[#12345A]"
+            />
+            <div className="text-xs">
+              <div className="font-bold text-[#12345A] flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-emerald-700" />
+                Submit Anonymously (Verified Genuine • Hidden from EVERYONE including Super Admin)
+              </div>
+              <p className="text-[#52607A] mt-0.5">
+                We verify you are a genuine citizen account at submission, then replace your identity with a one-way SHA-256 anonymous token. Neither Officers nor Super Admin can see your name, email, or phone number.
+              </p>
+            </div>
+          </label>
 
           <button
             type="submit"

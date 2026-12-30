@@ -48,6 +48,9 @@ export interface Grievance {
   citizen_mobile: string
   is_sensitive: boolean
   hide_identity: boolean
+  is_anonymous?: boolean
+  verified_genuine_anon?: boolean
+  anonymous_tracking_code?: string
   policy_status: string
   ai_confidence: number | null
   human_reviewed: boolean
@@ -58,6 +61,8 @@ export interface Grievance {
   taluka: string
   village_ward: string
   landmark: string
+  latitude?: number | null
+  longitude?: number | null
   created_at: string
   updated_at: string | null
   timeline: TimelineEvent[]

@@ -180,6 +180,8 @@ def grievance_payload(grievance: Grievance, viewer: User, db: Session, detailed:
         "citizen_mobile": mobile,
         "is_sensitive": grievance.is_sensitive,
         "hide_identity": grievance.hide_identity,
+        "is_anonymous": bool(getattr(grievance, "is_anonymous", False)),
+        "verified_genuine_anon": bool(getattr(grievance, "verified_genuine_anon", False)),
         "policy_status": grievance.policy_status,
         "ai_confidence": grievance.ai_confidence,
         "human_reviewed": grievance.human_reviewed,
@@ -190,6 +192,8 @@ def grievance_payload(grievance: Grievance, viewer: User, db: Session, detailed:
         "taluka": grievance.location.taluka if grievance.location else "",
         "village_ward": grievance.location.village_ward if grievance.location else "",
         "landmark": grievance.location.address_landmark if grievance.location else "",
+        "latitude": grievance.location.latitude if grievance.location else None,
+        "longitude": grievance.location.longitude if grievance.location else None,
         "created_at": grievance.created_at.isoformat(),
         "updated_at": grievance.updated_at.isoformat() if grievance.updated_at else None,
         "timeline": history,
@@ -714,13 +718,20 @@ def create_grievance(payload: SubmitIn, user: User = Depends(require_roles("CITI
             idempotency_key=payload.idempotency_key,
             affected_population=payload.affected_population,
             extra_fields=payload.extra_fields,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            is_anonymous=payload.is_anonymous,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    anon_code = getattr(grievance, "_anon_tracking_code", None)
     db.commit()
     db.refresh(grievance)
     grievance = db.scalar(select(Grievance).options(selectinload(Grievance.category), selectinload(Grievance.department), selectinload(Grievance.location), selectinload(Grievance.citizen)).where(Grievance.id == grievance.id))
-    return grievance_payload(grievance, user, db, detailed=True)
+    out = grievance_payload(grievance, user, db, detailed=True)
+    if anon_code:
+        out["anonymous_tracking_code"] = anon_code
+    return out
 
 
 @router.get("/grievances")
