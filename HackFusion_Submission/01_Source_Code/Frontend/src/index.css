@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #12345A;
+  --color-navy-dark: #0B2240;
+  --color-navy-light: #1E4976;
+  --color-brand-blue: #2563EB;
+  --color-saffron: #F59E0B;
+  --color-portal-bg: #F5F7FA;
+  --color-ink: #172033;
+  --color-muted: #52607A;
+  --color-ok: #15803D;
+  --color-warn: #D97706;
+  --color-danger: #DC2626;
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  font-family: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  color: #172033;
+  background-color: #F5F7FA;
+}
+
+html, body, #root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.tricolor-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #F59E0B 0%, #F59E0B 33.3%, #FFFFFF 33.3%, #FFFFFF 66.6%, #15803D 66.6%, #15803D 100%);
+}
+
+.gov-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(18, 52, 90, 0.04);
+}
+
+.gov-card-hover {
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.gov-card-hover:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 12px rgba(18, 52, 90, 0.08);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
