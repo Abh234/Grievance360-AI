@@ -1530,4 +1530,6 @@ def _open_dispute(db: Session, grievance: Grievance, user: User, reason: str, ev
 
 # Mount HackFusion 4.0 Extensions (01–07) & WorkOrders router
 from app.api.v1.extensions_router import router as extensions_router  # noqa: E402
+from app.api.v1.whatsapp_router import router as whatsapp_router  # noqa: E402
 router.include_router(extensions_router)
+router.include_router(whatsapp_router)

@@ -12,6 +12,7 @@ import { AboutPage, ContactPage, ServicesPage } from './pages/public/StaticInfoP
 import { CitizenDashboard } from './pages/citizen/CitizenDashboard'
 import { CitizenSubmitPage } from './pages/citizen/CitizenSubmitPage'
 import { CitizenChatPage } from './pages/citizen/CitizenChatPage'
+import { WhatsAppBotPage } from './pages/citizen/WhatsAppBotPage'
 import {
   CitizenComplaintsPage,
   CitizenFeedbackPage,
@@ -92,6 +93,7 @@ export default function App() {
 
           {/* HackFusion 4.0 Extensions Command Center (All 7 Extensions) */}
           <Route path="/extensions" element={<ProtectedRoute allowedRoles={['CITIZEN', 'OFFICER', 'ADMIN']}><IntegrityCommandCenterPage /></ProtectedRoute>} />
+          <Route path="/whatsapp" element={<ProtectedRoute allowedRoles={['CITIZEN', 'OFFICER', 'ADMIN']}><WhatsAppBotPage /></ProtectedRoute>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
