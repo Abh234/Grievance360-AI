@@ -13,10 +13,11 @@ import app.models  # noqa: F401
 
 
 def _ensure_grievance_columns() -> None:
-    """Safely add new columns to existing SQLite/Postgres tables without dropping data."""
+    """Safely add/align columns on existing SQLite/Postgres tables without dropping data."""
     inspector = sa_inspect(engine)
     tables = set(inspector.get_table_names())
-    bool_default = "0" if settings.database_url_normalized.startswith("sqlite") else "FALSE"
+    is_sqlite = settings.database_url_normalized.startswith("sqlite")
+    bool_default = "0" if is_sqlite else "FALSE"
     stmts: list[str] = []
     if "grievances" in tables:
         cols = {c["name"] for c in inspector.get_columns("grievances")}
@@ -38,6 +39,42 @@ def _ensure_grievance_columns() -> None:
             stmts.append("ALTER TABLE grievance_locations ADD COLUMN latitude FLOAT")
         if "longitude" not in loc_cols:
             stmts.append("ALTER TABLE grievance_locations ADD COLUMN longitude FLOAT")
+    if "whatsapp_contacts" in tables:
+        wc_cols = {c["name"] for c in inspector.get_columns("whatsapp_contacts")}
+        if "phone_e164" not in wc_cols:
+            stmts.append("ALTER TABLE whatsapp_contacts ADD COLUMN phone_e164 VARCHAR(24) DEFAULT ''")
+        if "profile_name" not in wc_cols:
+            stmts.append("ALTER TABLE whatsapp_contacts ADD COLUMN profile_name VARCHAR(120) DEFAULT ''")
+        if not is_sqlite and "phone_number" in wc_cols:
+            stmts.append("ALTER TABLE whatsapp_contacts ALTER COLUMN phone_number SET DEFAULT ''")
+        if not is_sqlite and "display_name" in wc_cols:
+            stmts.append("ALTER TABLE whatsapp_contacts ALTER COLUMN display_name SET DEFAULT ''")
+    if "whatsapp_messages" in tables:
+        wm_cols = {c["name"] for c in inspector.get_columns("whatsapp_messages")}
+        if "body" not in wm_cols:
+            stmts.append("ALTER TABLE whatsapp_messages ADD COLUMN body TEXT DEFAULT ''")
+        if not is_sqlite and "body_text" in wm_cols:
+            stmts.append("ALTER TABLE whatsapp_messages ALTER COLUMN body_text SET DEFAULT ''")
+        if not is_sqlite and "payload_json" in wm_cols:
+            stmts.append("ALTER TABLE whatsapp_messages ALTER COLUMN payload_json SET DEFAULT '{}'")
+    if "whatsapp_webhook_events" in tables:
+        we_cols = {c["name"] for c in inspector.get_columns("whatsapp_webhook_events")}
+        if "event_key" not in we_cols:
+            stmts.append("ALTER TABLE whatsapp_webhook_events ADD COLUMN event_key VARCHAR(140)")
+        if "error_message" not in we_cols:
+            stmts.append("ALTER TABLE whatsapp_webhook_events ADD COLUMN error_message TEXT DEFAULT ''")
+        if "raw_payload_json" not in we_cols:
+            stmts.append("ALTER TABLE whatsapp_webhook_events ADD COLUMN raw_payload_json TEXT DEFAULT '{}'")
+        if not is_sqlite and "event_id" in we_cols:
+            stmts.append("ALTER TABLE whatsapp_webhook_events ALTER COLUMN event_id DROP NOT NULL")
+        if not is_sqlite and "error_detail" in we_cols:
+            stmts.append("ALTER TABLE whatsapp_webhook_events ALTER COLUMN error_detail SET DEFAULT ''")
+    if "whatsapp_templates" in tables:
+        wt_cols = {c["name"] for c in inspector.get_columns("whatsapp_templates")}
+        if "body_template" not in wt_cols:
+            stmts.append("ALTER TABLE whatsapp_templates ADD COLUMN body_template TEXT DEFAULT ''")
+        if not is_sqlite and "body_text" in wt_cols:
+            stmts.append("ALTER TABLE whatsapp_templates ALTER COLUMN body_text SET DEFAULT ''")
     if stmts:
         with engine.begin() as conn:
             for stmt in stmts:
