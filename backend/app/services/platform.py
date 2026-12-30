@@ -132,8 +132,30 @@ def notify(
     body: str,
     grievance_id: str | None = None,
 ) -> None:
+    from app.core.config import settings
+
     for channel in ("IN_APP", "EMAIL_MOCK", "WHATSAPP_MOCK"):
         status = "SENT" if channel == "IN_APP" else "SIMULATED"
+        if channel == "EMAIL_MOCK" and settings.smtp_host.strip():
+            recipient = db.get(User, user_id)
+            if recipient and recipient.email:
+                try:
+                    import smtplib
+                    from email.message import EmailMessage
+
+                    msg = EmailMessage()
+                    msg["Subject"] = title
+                    msg["From"] = settings.smtp_from
+                    msg["To"] = recipient.email
+                    msg.set_content(body)
+                    with smtplib.SMTP(settings.smtp_host.strip(), settings.smtp_port, timeout=3) as srv:
+                        if settings.smtp_user.strip():
+                            srv.starttls()
+                            srv.login(settings.smtp_user.strip(), settings.smtp_password)
+                        srv.send_message(msg)
+                    status = "DELIVERED_SMTP"
+                except Exception:
+                    status = "SIMULATED"
         db.add(
             Notification(
                 user_id=user_id,

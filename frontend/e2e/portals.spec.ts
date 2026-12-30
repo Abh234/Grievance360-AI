@@ -47,4 +47,25 @@ test.describe('Grievance360 AI Portals E2E', () => {
     await page.getByRole('link', { name: 'AI Agents Monitor' }).first().click()
     await expect(page.getByText('Simulated Webhook Dispatch Log')).toBeVisible()
   })
+
+  test('Admin Integrity Lab (01-07): V2-V4 policy packs, Prompt Injection Shield, and Simulated Clock', async ({ page }) => {
+    await page.goto('/login?portal=staff')
+    await page.getByText('admin@grievance360.demo').click()
+    await page.getByRole('button', { name: /Sign In to Officer \/ Admin Portal/i }).click()
+    await expect(page).toHaveURL(/\/admin\/dashboard/)
+
+    await page.goto('/extensions')
+    await expect(page.getByText('Civic Integrity & Accountability Engine')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Evaluate 8,000 V2 Cases/i })).toBeVisible()
+
+    // Test 02 Prompt Injection Shield
+    await page.getByRole('button', { name: /02 Prompt Injection Shield/i }).click()
+    await page.getByRole('button', { name: /Run Prompt-Injection Scan/i }).click()
+    await expect(page.getByText('Permissions Changed: false')).toBeVisible()
+
+    // Test 07 Simulated Clock & SLA
+    await page.getByRole('button', { name: /07 Simulated Clock/i }).click()
+    await expect(page.getByText(/Simulated Clock/i).first()).toBeVisible()
+    await page.screenshot({ path: '../docs/screenshots/05_extensions_e2e.png' })
+  })
 })

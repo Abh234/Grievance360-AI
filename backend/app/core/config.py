@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     confidence_threshold: float = 0.75
     duplicate_threshold: float = 0.62
 
+    # Optional external adapters (mock mode remains default when blank)
+    webhook_target_url: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "noreply@grievance360.in"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]

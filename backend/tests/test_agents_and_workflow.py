@@ -316,3 +316,23 @@ def test_editable_translation_hotspots_and_sla_reminders(client):
     )
     assert prop.status_code == 200, prop.text
     assert prop.json()["status"] == "RESOLUTION_PROPOSED"
+
+
+def test_audio_transcribe_endpoint_validation(client):
+    citizen_headers = auth(client, "citizen@grievance360.demo", "citizen")
+
+    bad_ext = client.post(
+        "/api/v1/ai/transcribe",
+        headers=citizen_headers,
+        files={"file": ("notes.exe", b"1234", "application/octet-stream")},
+    )
+    assert bad_ext.status_code == 400
+
+    valid_wav = client.post(
+        "/api/v1/ai/transcribe?language=mr",
+        headers=citizen_headers,
+        files={"file": ("complaint.wav", b"RIFF0000WAVEfmt ", "audio/wav")},
+    )
+    assert valid_wav.status_code == 200
+    assert valid_wav.json()["language"] == "mr"
+    assert valid_wav.json()["status"] in ("OK", "UNAVAILABLE")

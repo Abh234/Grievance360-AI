@@ -229,6 +229,38 @@ def health():
     }
 
 
+@router.post("/ai/transcribe")
+async def ai_transcribe(
+    file: UploadFile = File(...),
+    language: str = Query(default="en"),
+    user: User = Depends(require_roles("CITIZEN", "OFFICER", "ADMIN")),
+):
+    """Server-side multimodal audio transcription via Gemini for browsers without Web Speech API."""
+    from app.llm.gemini_client import gemini_client
+
+    allowed_audio = {".webm", ".wav", ".mp3", ".ogg", ".m4a", ".mp4"}
+    raw_name = Path(file.filename or "voice.webm").name
+    ext = Path(raw_name).suffix.lower()
+    if ext not in allowed_audio:
+        raise HTTPException(status_code=400, detail=f"Unsupported audio format '{ext}'. Use WEBM, WAV, MP3, OGG, or M4A.")
+    content = await file.read()
+    if len(content) == 0 or len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Audio file must be between 1 byte and 10 MB.")
+    mime = file.content_type or ("audio/wav" if ext == ".wav" else "audio/mpeg" if ext == ".mp3" else "audio/webm")
+    text, model_used, err = gemini_client.transcribe_audio(
+        audio_bytes=content,
+        mime_type=mime,
+        language_hint=language,
+    )
+    return {
+        "transcript": text or "",
+        "language": language,
+        "model_used": model_used,
+        "status": "OK" if text else "UNAVAILABLE",
+        "detail": err,
+    }
+
+
 @router.post("/ai/analyze")
 def ai_analyze(payload: DraftIn, user: User = Depends(require_roles("CITIZEN", "OFFICER", "ADMIN")), db: Session = Depends(get_db)):
     result = build_draft(

@@ -162,5 +162,39 @@ class GeminiClient:
 
         return None, "deterministic-fallback", 0
 
+    def transcribe_audio(
+        self,
+        *,
+        audio_bytes: bytes,
+        mime_type: str,
+        language_hint: str = "en",
+    ) -> tuple[str | None, str, str | None]:
+        """Transcribe citizen audio complaint via Gemini multimodal input."""
+        client = self._get_client()
+        if client is None:
+            return None, "deterministic-fallback", "GEMINI_API_KEY not configured."
+        try:
+            from google.genai import types  # type: ignore
+
+            lang_name = {"mr": "Marathi", "hi": "Hindi"}.get(language_hint, "English/Marathi/Hindi")
+            response = client.models.generate_content(
+                model=settings.gemini_model,
+                contents=[
+                    types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
+                    (
+                        f"Transcribe this citizen grievance audio accurately in its spoken language "
+                        f"(expected {lang_name}). Return ONLY the plain transcription text without commentary."
+                    ),
+                ],
+                config={"temperature": 0.0},
+            )
+            text = (response.text or "").strip()
+            if text:
+                return text, settings.gemini_model, None
+            return None, settings.gemini_model, "Empty transcription returned."
+        except Exception as exc:
+            logger.warning("Gemini audio transcription failed: %s", exc)
+            return None, "deterministic-fallback", str(exc)[:200]
+
 
 gemini_client = GeminiClient()

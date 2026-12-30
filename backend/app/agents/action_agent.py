@@ -154,6 +154,29 @@ def run_action_agent(
     actions_taken.append(f"WORK_ORDER:{wo.work_order_code}:{'CREATED' if wo_created else 'EXISTING'}")
     actions_taken.append(f"MOCK_WEBHOOK_DISPATCHED:{webhook_ref}")
 
+    from app.core.config import settings
+
+    if settings.webhook_target_url.strip():
+        try:
+            import httpx
+
+            resp = httpx.post(
+                settings.webhook_target_url.strip(),
+                json={
+                    "webhook_id": webhook_ref,
+                    "reference_number": grievance.reference_number,
+                    "category_code": category.code,
+                    "department": dept.name if dept else None,
+                    "status": status,
+                    "work_order_code": wo.work_order_code,
+                    "workflow_id": workflow_id,
+                },
+                timeout=3.0,
+            )
+            actions_taken.append(f"REAL_WEBHOOK_STATUS:{resp.status_code}")
+        except Exception:
+            actions_taken.append("REAL_WEBHOOK_FAILED_FALLBACK_TO_MOCK")
+
     policy_rule = policy.get("policy_rule", "ROUTINE_ROUTING_ALLOWED")
     explanation = policy.get("reason") or classification.get("explanation") or ""
     confidence = float(classification.get("confidence", 0.5))

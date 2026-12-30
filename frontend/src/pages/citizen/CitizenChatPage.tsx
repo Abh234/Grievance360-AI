@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Bot, Building2, CheckCircle2, Download, Loader2, Mic, MicOff, Send, ShieldAlert, Sparkles, User } from 'lucide-react'
+import { Bot, Building2, CheckCircle2, Download, FileAudio, Loader2, Mic, MicOff, Send, ShieldAlert, Sparkles, User } from 'lucide-react'
 import { PortalLayout } from '../../components/PortalLayout'
 import { api, downloadGrievanceReceipt, extractApiError } from '../../lib/api'
 import type { DraftResponse, Grievance } from '../../types'
@@ -77,6 +77,32 @@ export function CitizenChatPage() {
     recognition.onerror = () => setListening(false)
     recognition.onend = () => setListening(false)
     recognition.start()
+  }
+
+  const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setLoading(true)
+    const fd = new FormData()
+    fd.append('file', file)
+    try {
+      const res = await api.post<{ transcript: string; status: string; detail?: string }>(`/ai/transcribe?language=${encodeURIComponent(language)}`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      if (res.data.transcript) {
+        setInput((prev) => (prev ? `${prev} ${res.data.transcript}` : res.data.transcript))
+      } else {
+        setMessages((m) => [
+          ...m,
+          { id: String(Date.now()), role: 'assistant', text: res.data.detail || 'Could not transcribe audio file. Please type your complaint.' },
+        ])
+      }
+    } catch (err) {
+      setMessages((m) => [...m, { id: String(Date.now()), role: 'assistant', text: extractApiError(err, 'Audio transcription failed.') }])
+    } finally {
+      setLoading(false)
+      e.target.value = ''
+    }
   }
 
   const sendMessage = async (rawText: string) => {
@@ -352,10 +378,17 @@ export function CitizenChatPage() {
             className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
               listening ? 'bg-rose-100 border-rose-300 text-rose-700' : 'bg-slate-50 border-slate-200 text-[#12345A] hover:bg-slate-100'
             }`}
-            title="Voice input (falls back to text)"
+            title="Live browser voice input"
           >
             {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
           </button>
+          <label
+            className="p-2.5 rounded-xl border bg-slate-50 border-slate-200 text-[#12345A] hover:bg-slate-100 cursor-pointer"
+            title="Upload audio file for server-side Gemini transcription"
+          >
+            <FileAudio className="w-5 h-5" />
+            <input type="file" accept=".webm,.wav,.mp3,.ogg,.m4a" onChange={handleAudioUpload} className="hidden" />
+          </label>
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
