@@ -30,6 +30,13 @@ export interface Grievance {
   reference_number: string
   status: string
   priority: string
+  sentiment?: string
+  holistic_priority_score?: number
+  affected_population?: string
+  escalation_level?: number
+  needs_human_intervention?: boolean
+  prompt_injection_flagged?: boolean
+  prompt_injection_reason?: string
   original_text: string
   original_language: string
   translated_text: string

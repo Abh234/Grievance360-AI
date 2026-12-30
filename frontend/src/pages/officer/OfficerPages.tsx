@@ -57,6 +57,7 @@ export function OfficerComplaintsPage() {
                   <th className="px-4 py-3">Citizen</th>
                   <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Priority</th>
+                  <th className="px-4 py-3">Sentiment / AI</th>
                   <th className="px-4 py-3">Policy</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">SLA</th>
@@ -66,10 +67,36 @@ export function OfficerComplaintsPage() {
               <tbody className="divide-y divide-slate-100">
                 {data?.items.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-mono font-semibold text-[#12345A] whitespace-nowrap">{row.reference_number}</td>
+                    <td className="px-4 py-3 font-mono font-semibold text-[#12345A] whitespace-nowrap">
+                      <div>{row.reference_number}</div>
+                      {(row.escalation_level ?? 0) > 0 && (
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">
+                          L{row.escalation_level}{row.needs_human_intervention ? ' • INTERVENTION' : ''}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-xs">{row.citizen_name}</td>
                     <td className="px-4 py-3 text-xs">{row.category_name}</td>
-                    <td className="px-4 py-3"><PriorityBadge priority={row.priority} /></td>
+                    <td className="px-4 py-3">
+                      <PriorityBadge priority={row.priority} />
+                      {typeof row.holistic_priority_score === 'number' && (
+                        <div className="text-[10px] text-slate-500 mt-0.5 font-mono">score {row.holistic_priority_score.toFixed(2)}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        row.sentiment === 'Distressed' || row.sentiment === 'Urgent'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}>
+                        {row.sentiment || 'Concerned'}
+                      </span>
+                      {row.prompt_injection_flagged && (
+                        <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">
+                          <ShieldAlert className="w-3 h-3" /> Injection Blocked
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-xs font-medium text-[#52607A]">{row.policy_status}</td>
                     <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
                     <td className="px-4 py-3"><SlaBadge risk={row.sla_risk_level} /></td>

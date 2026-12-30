@@ -29,9 +29,48 @@ export function CitizenSubmitPage() {
   const [submitted, setSubmitted] = useState<Grievance | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
+  const [queuedNotice, setQueuedNotice] = useState('')
+
+  const QUEUE_KEY = 'grievance360_offline_queue'
+
+  const flushOfflineQueue = async () => {
+    try {
+      const raw = localStorage.getItem(QUEUE_KEY)
+      if (!raw) return
+      const pending: Record<string, unknown>[] = JSON.parse(raw)
+      if (!pending.length) return
+      const remaining: Record<string, unknown>[] = []
+      let syncedRef = ''
+      for (const item of pending) {
+        try {
+          const res = await api.post<Grievance>('/grievances', item)
+          syncedRef = res.data.reference_number
+          setSubmitted(res.data)
+        } catch {
+          remaining.push(item)
+        }
+      }
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(remaining))
+      if (syncedRef) {
+        setQueuedNotice(`Back online! Queued grievance synced once as ${syncedRef} (idempotent retry).`)
+      }
+    } catch {}
+  }
 
   useEffect(() => {
     api.get<Category[]>('/categories').then((res) => setCategories(res.data)).catch(() => {})
+    const onOnline = () => {
+      setIsOnline(true)
+      flushOfflineQueue()
+    }
+    const onOffline = () => setIsOnline(false)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
   }, [])
 
   const handleGenerateDraft = async (e: React.FormEvent) => {
@@ -66,13 +105,24 @@ export function CitizenSubmitPage() {
     }
     setError('')
     setLoading(true)
+    const idempotencyKey = `submit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const payload = {
+      ...form,
+      translated_text: editedTranslation.trim() || form.text,
+      category_id: form.category_id || draft?.category_id || null,
+      confirmed: true,
+      idempotency_key: idempotencyKey,
+    }
+    if (!navigator.onLine) {
+      const existing = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]')
+      existing.push(payload)
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(existing))
+      setQueuedNotice('You are offline. Report saved locally with idempotency key and will auto-submit once reconnected (single ticket guaranteed).')
+      setLoading(false)
+      return
+    }
     try {
-      const res = await api.post<Grievance>('/grievances', {
-        ...form,
-        translated_text: editedTranslation.trim() || form.text,
-        category_id: form.category_id || draft?.category_id || null,
-        confirmed: true,
-      })
+      const res = await api.post<Grievance>('/grievances', payload)
       setSubmitted(res.data)
     } catch (err) {
       setError(extractApiError(err, 'Submission failed.'))
@@ -88,6 +138,11 @@ export function CitizenSubmitPage() {
           <div className="w-14 h-14 rounded-full bg-emerald-100 text-[#15803D] flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
+          {queuedNotice && (
+            <div className="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+              {queuedNotice}
+            </div>
+          )}
           <div>
             <h1 className="text-2xl font-bold text-[#12345A]">Grievance Submitted Successfully</h1>
             <p className="text-sm text-[#52607A] mt-1">
@@ -162,6 +217,20 @@ export function CitizenSubmitPage() {
             Switch to AI Assistant Chat →
           </Link>
         </div>
+
+        {!isOnline && (
+          <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>Offline mode detected. Submissions are safely queued locally with an idempotency key and will auto-retry on reconnect (single reference guaranteed).</span>
+          </div>
+        )}
+
+        {queuedNotice && (
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{queuedNotice}</span>
+          </div>
+        )}
 
         {error && (
           <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2">

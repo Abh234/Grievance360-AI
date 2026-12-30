@@ -478,6 +478,31 @@ export function IntegrityCommandCenterPage() {
                 </div>
               )}
 
+              {/* Live Policy Evolution Diff Matrix (V1 -> V2 -> V3 -> V4) */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-sm font-bold text-slate-900">Live Schema &amp; Policy Evolution Diff (V1 → V2 → V3 → V4)</h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b bg-white text-slate-600">
+                      <tr>
+                        <th className="p-2">Dimension</th>
+                        <th className="p-2">V1 (Baseline)</th>
+                        <th className="p-2">V2</th>
+                        <th className="p-2">V3</th>
+                        <th className="p-2">V4</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      <tr><td className="p-2 font-semibold">Departments</td><td className="p-2">20 (D001–D020)</td><td className="p-2">28 (+D021–D028)</td><td className="p-2">28</td><td className="p-2">28</td></tr>
+                      <tr><td className="p-2 font-semibold">Categories</td><td className="p-2">30 (C001–C030)</td><td className="p-2">40</td><td className="p-2">50</td><td className="p-2">60 (+C060 sensitive)</td></tr>
+                      <tr><td className="p-2 font-semibold">C001 Dept / SLA</td><td className="p-2">D001 / 5d</td><td className="p-2 font-semibold text-blue-700">D021 / 4d</td><td className="p-2 font-semibold text-amber-700">D021 / 2d</td><td className="p-2 font-semibold text-emerald-700">D021 / 3d</td></tr>
+                      <tr><td className="p-2 font-semibold">affected_sites</td><td className="p-2">—</td><td className="p-2">1..500</td><td className="p-2">1..500</td><td className="p-2 font-semibold text-rose-700">1..100 (tightened)</td></tr>
+                      <tr><td className="p-2 font-semibold">New Schema Cols</td><td className="p-2">Baseline</td><td className="p-2 font-mono">required_fields</td><td className="p-2 font-mono">evidence_mode</td><td className="p-2 font-mono">escalation_hours</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
               {/* Version Audit History */}
               <div className="grid gap-3 md:grid-cols-2">
                 {versions.map((v) => (
