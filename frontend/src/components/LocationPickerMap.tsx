@@ -105,6 +105,21 @@ export function LocationPickerMap({
       map.on('click', (e: L.LeafletMouseEvent) => {
         placePin(e.latlng.lat, e.latlng.lng, false)
       })
+      // Automatically request real-time device GPS location on mount
+      if (latitude === null && longitude === null && navigator.geolocation) {
+        setLocating(true)
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            await placePin(pos.coords.latitude, pos.coords.longitude, true)
+            setLocating(false)
+          },
+          () => {
+            setGeoError('Allow browser Location permission for real-time GPS, or click/drag the pin anywhere on the map.')
+            setLocating(false)
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        )
+      }
     }
 
     return () => {
