@@ -5,11 +5,13 @@ Marathi, Hindi, or English directly into the 8-agent LangGraph pipeline,
 returning a concise, voice-friendly response with the real GRV-* reference ID.
 """
 
+import os
 import re
 import secrets
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -151,3 +153,54 @@ def bolna_submit_grievance(body: BolnaSubmitIn, db: Session = Depends(get_db)):
         "anonymous_tracking_code": getattr(g, "_anon_tracking_code", None),
         "voice_reply": spoken,
     }
+
+
+class BolnaCallTriggerIn(BaseModel):
+    phone: str = Field(default="+919511841275", description="Recipient phone number in E.164 format")
+    agent_id: str | None = Field(default=None, description="Optional override Bolna agent ID")
+
+
+@router.post("/bolna-call")
+def trigger_bolna_outbound_call(body: BolnaCallTriggerIn):
+    """Trigger a REAL outbound Marathi/Hindi/English AI voice call via Bolna.ai to the phone number."""
+    api_key = os.getenv("BOLNA_API_KEY", "").strip()
+    agent_id = (body.agent_id or os.getenv("BOLNA_AGENT_ID", "42e8fc2d-fc20-4f2e-9146-24ad45d3546a")).strip()
+
+    digits = re.sub(r"\D", "", body.phone or "")
+    if len(digits) == 10:
+        to_phone = f"+91{digits}"
+    elif digits:
+        to_phone = f"+{digits}"
+    else:
+        raise HTTPException(status_code=400, detail="Invalid phone number.")
+
+    if not api_key:
+        raise HTTPException(
+            status_code=400,
+            detail="BOLNA_API_KEY is not set in backend .env yet. Grab it from platform.bolna.ai -> Developers -> API Keys.",
+        )
+
+    try:
+        resp = httpx.post(
+            "https://api.bolna.ai/call",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={"agent_id": agent_id, "recipient_phone_number": to_phone},
+            timeout=15.0,
+        )
+        if resp.status_code not in (200, 201):
+            raise HTTPException(
+                status_code=resp.status_code,
+                detail=f"Bolna API error ({resp.status_code}): {resp.text[:240]}",
+            )
+        data = resp.json()
+        return {
+            "called": True,
+            "to": to_phone,
+            "agent_id": agent_id,
+            "execution_id": data.get("execution_id") or data.get("call_id"),
+            "message": f"Calling {to_phone} via Grievance360 AI! Pick up your phone.",
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Could not reach Bolna API: {str(exc)[:180]}")

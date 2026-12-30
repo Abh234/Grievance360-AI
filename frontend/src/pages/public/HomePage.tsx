@@ -12,7 +12,6 @@ import {
   HeartPulse,
   Lightbulb,
   Lock,
-  PhoneCall,
   Route,
   Search,
   ShieldCheck,
@@ -21,6 +20,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { PublicLayout } from '../../components/PublicLayout'
+import { BolnaCallButton } from '../../components/BolnaCallButton'
 
 const SERVICES = [
   { icon: Droplets, name: 'Water Supply (D002)', desc: 'Pipeline leakage, irregular supply, water quality checks', sla: '2–5 Days', color: 'bg-sky-50 text-sky-700 border-sky-200' },
@@ -98,13 +98,11 @@ export function HomePage() {
                 <Search className="w-4 h-4" />
                 {t('hero.trackCta')}
               </Link>
-              <a
-                href="tel:+919511841275"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition-colors shadow-md"
-              >
-                <PhoneCall className="w-4 h-4" />
-                Call Helpline: 9511841275
-              </a>
+              <BolnaCallButton
+                phone="+919511841275"
+                label="Get AI Call Now (9511841275)"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition-colors shadow-md cursor-pointer disabled:opacity-60"
+              />
             </div>
             <div className="grid grid-cols-4 gap-4 max-w-lg pt-4 border-t border-white/15">
               <div>
