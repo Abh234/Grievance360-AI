@@ -12,9 +12,11 @@ class Settings(BaseSettings):
     environment: str = "development"
     demo_mode: bool = True
     secret_key: str = "dev-only-change-me"
+    jwt_secret_key: str = ""
     access_token_minutes: int = 60 * 12
     database_url: str = f"sqlite:///{(ROOT / 'backend' / 'grievance360.db').as_posix()}"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    frontend_origin: str = ""
     upload_dir: str = str(ROOT / "data" / "uploads")
     raw_data_dir: str = str(ROOT / "data" / "raw")
     processed_data_dir: str = str(ROOT / "data" / "processed")
@@ -56,7 +58,31 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+        items = [item.strip().rstrip("/") for item in self.cors_origins.split(",") if item.strip()]
+        if self.frontend_origin.strip():
+            fo = self.frontend_origin.strip().rstrip("/")
+            if fo not in items:
+                items.append(fo)
+        return items
+
+    @property
+    def effective_secret_key(self) -> str:
+        if self.jwt_secret_key.strip() and self.secret_key == "dev-only-change-me":
+            return self.jwt_secret_key.strip()
+        return self.secret_key
+
+    @property
+    def database_url_normalized(self) -> str:
+        url = (self.database_url or "").strip()
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://"):]
+        if url.startswith("postgresql://") and "+psycopg" not in url and "+asyncpg" not in url:
+            return "postgresql+psycopg://" + url[len("postgresql://"):]
+        return url
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() == "production"
 
     @property
     def llm_enabled(self) -> bool:

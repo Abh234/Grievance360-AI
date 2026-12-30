@@ -20,8 +20,8 @@ def verify_password(password: str, password_hash: str) -> bool:
 def create_access_token(user_id: str, role: str) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_minutes)
     payload = {"sub": user_id, "role": role, "exp": expire}
-    return jwt.encode(payload, settings.secret_key, algorithm="HS256")
+    return jwt.encode(payload, settings.effective_secret_key, algorithm="HS256")
 
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, settings.secret_key, algorithms=["HS256"])
+    return jwt.decode(token, settings.effective_secret_key, algorithms=["HS256"])

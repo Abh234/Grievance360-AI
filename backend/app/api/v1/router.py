@@ -236,9 +236,23 @@ def health():
         "langgraph": "enabled",
         "langfuse": "enabled" if settings.langfuse_enabled else "local-redacted-traces",
         "faiss_vector_store": True,
-        "database": "sqlite" if settings.database_url.startswith("sqlite") else "postgresql",
+        "database": "sqlite" if settings.database_url_normalized.startswith("sqlite") else "postgresql",
         "missing_datasets": missing,
     }
+
+
+@router.get("/health/db")
+def health_db(db: Session = Depends(get_db)):
+    from sqlalchemy import text as sa_text
+
+    try:
+        db.execute(sa_text("SELECT 1"))
+        return {
+            "status": "ok",
+            "database": "sqlite" if settings.database_url_normalized.startswith("sqlite") else "postgresql",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Database unreachable: {type(exc).__name__}")
 
 
 @router.post("/ai/transcribe")
