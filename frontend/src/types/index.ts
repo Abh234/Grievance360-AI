@@ -65,6 +65,8 @@ export interface Grievance {
   longitude?: number | null
   created_at: string
   updated_at: string | null
+  whatsapp_origin?: boolean
+  whatsapp_conversation_id?: string | null
   timeline: TimelineEvent[]
   attachments?: {
     id: string

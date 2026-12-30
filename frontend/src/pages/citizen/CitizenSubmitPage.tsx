@@ -35,6 +35,7 @@ export function CitizenSubmitPage() {
   const [loading, setLoading] = useState(false)
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
   const [queuedNotice, setQueuedNotice] = useState('')
+  const [waInfo, setWaInfo] = useState<{ enabled: boolean; business_number: string; wa_me_url: string } | null>(null)
 
   const QUEUE_KEY = 'grievance360_offline_queue'
 
@@ -64,6 +65,7 @@ export function CitizenSubmitPage() {
 
   useEffect(() => {
     api.get<Category[]>('/categories').then((res) => setCategories(res.data)).catch(() => {})
+    api.get<{ enabled: boolean; business_number: string; wa_me_url: string }>('/whatsapp/public-info').then((res) => setWaInfo(res.data)).catch(() => {})
     const onOnline = () => {
       setIsOnline(true)
       flushOfflineQueue()
@@ -233,9 +235,21 @@ export function CitizenSubmitPage() {
               Step 1: Fill details → Step 2: Review AI draft &amp; policy checks → Step 3: Explicitly confirm &amp; submit.
             </p>
           </div>
-          <Link to="/citizen/chat" className="px-4 py-2 rounded-lg bg-[#12345A] text-white text-xs font-semibold hover:bg-[#1E4976]">
-            Switch to AI Assistant Chat →
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {waInfo?.wa_me_url && (
+              <a
+                href={waInfo.wa_me_url}
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+              >
+                Open WhatsApp ({waInfo.business_number}) →
+              </a>
+            )}
+            <Link to="/citizen/chat" className="px-4 py-2 rounded-lg bg-[#12345A] text-white text-xs font-semibold hover:bg-[#1E4976]">
+              Switch to AI Assistant Chat →
+            </Link>
+          </div>
         </div>
 
         {!isOnline && (

@@ -40,6 +40,7 @@ export function CitizenDashboard() {
   const navigate = useNavigate()
   const [data, setData] = useState<AnalyticsOverview | null>(null)
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [waBizNum, setWaBizNum] = useState('')
   const [loading, setLoading] = useState(true)
   const [trackRef, setTrackRef] = useState('')
 
@@ -48,10 +49,12 @@ export function CitizenDashboard() {
       Promise.all([
         api.get<AnalyticsOverview>('/analytics/overview'),
         api.get<NotificationItem[]>('/notifications'),
+        api.get<{ business_number?: string }>('/whatsapp/status').catch(() => ({ data: { business_number: '' } })),
       ])
-        .then(([ov, nf]) => {
+        .then(([ov, nf, wa]) => {
           setData(ov.data)
           setNotifications(nf.data.slice(0, 4))
+          setWaBizNum(wa.data?.business_number || '')
         })
         .finally(() => setLoading(false))
     fetchLive()
@@ -284,6 +287,28 @@ export function CitizenDashboard() {
                       <MessageSquareHeart className="w-5 h-5 text-amber-600 mx-auto mb-1" />
                       <div className="text-xs font-semibold text-[#12345A]">Give Feedback</div>
                     </Link>
+                  </div>
+                </div>
+
+                <div className="gov-card p-4 space-y-2.5 bg-emerald-50/60 border border-emerald-200">
+                  <div className="text-sm font-bold text-[#12345A]">WhatsApp Grievance Helpdesk</div>
+                  <p className="text-xs text-[#52607A]">
+                    File or track complaints in Marathi, Hindi, or English directly on WhatsApp.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Link to="/whatsapp" className="px-3 py-1.5 rounded-lg bg-[#075E54] text-white text-xs font-semibold hover:bg-[#064e46]">
+                      Open WhatsApp Bot
+                    </Link>
+                    {waBizNum && (
+                      <a
+                        href={`https://wa.me/${waBizNum.replace(/\D/g, '')}?text=MENU`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1.5 rounded-lg border border-emerald-600 text-emerald-800 text-xs font-semibold hover:bg-emerald-100"
+                      >
+                        Chat on WhatsApp →
+                      </a>
+                    )}
                   </div>
                 </div>
 

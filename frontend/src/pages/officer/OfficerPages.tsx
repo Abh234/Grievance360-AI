@@ -120,6 +120,7 @@ export function OfficerComplaintsPage() {
 export function OfficerCaseDetailPage() {
   const { id } = useParams()
   const [grievance, setGrievance] = useState<Grievance | null>(null)
+  const [waMessages, setWaMessages] = useState<{ id: string; direction: string; body: string; delivery_status: string; created_at: string }[]>([])
   const [toStatus, setToStatus] = useState('UNDER_INVESTIGATION')
   const [remarks, setRemarks] = useState('')
   const [reviewDecision, setReviewDecision] = useState('APPROVE')
@@ -129,7 +130,12 @@ export function OfficerCaseDetailPage() {
 
   const load = () => {
     if (!id) return
-    api.get<Grievance>(`/grievances/${id}`).then((res) => setGrievance(res.data)).catch((err) => setError(extractApiError(err)))
+    api.get<Grievance>(`/grievances/${id}`).then((res) => {
+      setGrievance(res.data)
+      if (res.data.whatsapp_conversation_id) {
+        api.get(`/whatsapp/conversations/${res.data.whatsapp_conversation_id}`).then((c) => setWaMessages(c.data.messages || [])).catch(() => {})
+      }
+    }).catch((err) => setError(extractApiError(err)))
   }
   useEffect(load, [id])
 
@@ -214,6 +220,11 @@ export function OfficerCaseDetailPage() {
                     <h1 className="text-2xl font-extrabold font-mono text-[#12345A]">{grievance.reference_number}</h1>
                   </div>
                   <div className="flex items-center gap-2">
+                    {grievance.whatsapp_origin && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                        WhatsApp Origin
+                      </span>
+                    )}
                     <StatusBadge status={grievance.status} />
                     <SlaBadge risk={grievance.sla_risk_level} />
                   </div>
@@ -347,6 +358,20 @@ export function OfficerCaseDetailPage() {
                   <p className="text-xs text-[#52607A]">No attachments uploaded yet.</p>
                 )}
               </div>
+
+              {grievance.whatsapp_origin && waMessages.length > 0 && (
+                <div className="gov-card p-5 space-y-2.5">
+                  <h2 className="text-sm font-bold text-[#12345A]">Linked WhatsApp Conversation ({waMessages.length})</h2>
+                  <div className="max-h-56 overflow-y-auto space-y-2">
+                    {waMessages.map((m) => (
+                      <div key={m.id} className={`p-2.5 rounded-lg text-xs ${m.direction === 'INBOUND' ? 'bg-slate-100 text-[#172033]' : 'bg-emerald-50 border border-emerald-200 text-emerald-950'}`}>
+                        <div className="text-[10px] font-bold text-[#52607A] mb-0.5">{m.direction} · {m.delivery_status}</div>
+                        <div className="whitespace-pre-line">{m.body}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

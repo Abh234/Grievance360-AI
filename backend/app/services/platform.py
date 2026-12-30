@@ -156,6 +156,24 @@ def notify(
                     status = "DELIVERED_SMTP"
                 except Exception:
                     status = "SIMULATED"
+        if channel == "WHATSAPP_MOCK" and settings.whatsapp_enabled and settings.whatsapp_configured:
+            from app.integrations.whatsapp.client import whatsapp_client
+            from app.integrations.whatsapp.templates import within_24h_window
+            from app.models import WhatsAppContact, WhatsAppConversation
+
+            wa_contact = db.scalar(select(WhatsAppContact).where(WhatsAppContact.user_id == user_id))
+            if wa_contact:
+                wa_conv = db.scalar(select(WhatsAppConversation).where(WhatsAppConversation.contact_id == wa_contact.id))
+                if within_24h_window(wa_conv):
+                    res = whatsapp_client.send_text(to_phone=wa_contact.phone_e164, body=f"{title}\n{body}")
+                else:
+                    res = whatsapp_client.send_template(
+                        to_phone=wa_contact.phone_e164,
+                        template_name="status_updated",
+                        params=[title, template, body[:120]],
+                    )
+                if res.get("status") == "SENT":
+                    status = "ACCEPTED_BY_META"
         db.add(
             Notification(
                 user_id=user_id,
@@ -276,6 +294,9 @@ def submit_grievance(
     latitude: float | None = None,
     longitude: float | None = None,
     is_anonymous: bool = False,
+    submission_channel: str = "WEB_PORTAL",
+    whatsapp_conversation_id: str | None = None,
+    duration_text: str = "",
 ) -> Grievance:
     # Extension 05: offline retry idempotency — same key returns the existing grievance!
     if idempotency_key:
@@ -341,6 +362,9 @@ def submit_grievance(
         ai_confidence=confidence,
         sla_deadline=now + timedelta(hours=category.default_sla_hours),
         sla_risk_level="HIGH" if sensitive else "LOW",
+        submission_channel=submission_channel,
+        whatsapp_conversation_id=whatsapp_conversation_id,
+        duration_text=duration_text,
     )
     db.add(grievance)
     db.flush()

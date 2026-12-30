@@ -352,6 +352,22 @@ export function AdminAgentsPage() {
   const [webhooks, setWebhooks] = useState<{ id: string; webhook_id: string; event_type: string; reference_number: string; department: string; status: string; payload: Record<string, unknown>; created_at: string }[]>([])
   const [selectedWf, setSelectedWf] = useState<string | null>(null)
   const [wfTraces, setWfTraces] = useState<AgentTraceItem[]>([])
+  const [waStatus, setWaStatus] = useState<{
+    configured: boolean
+    enabled: boolean
+    api_version: string
+    phone_number_id: string
+    business_number: string
+    metrics: Record<string, number>
+    recent_errors: { id: string; event_type: string; error: string; created_at: string }[]
+  } | null>(null)
+  const [waConvs, setWaConvs] = useState<{ id: string; contact_name: string; phone_masked: string; state: string; language: string; message_count: number }[]>([])
+
+  const toggleWhatsApp = async () => {
+    if (!waStatus) return
+    const res = await api.post<{ enabled: boolean; configured: boolean }>('/whatsapp/toggle', { enabled: !waStatus.enabled })
+    setWaStatus({ ...waStatus, enabled: res.data.enabled, configured: res.data.configured })
+  }
 
   const openInspector = (workflowId: string) => {
     setSelectedWf(workflowId)
@@ -368,6 +384,8 @@ export function AdminAgentsPage() {
       })
       .catch(() => {})
     api.get('/admin/webhooks').then((res) => setWebhooks(res.data || [])).catch(() => {})
+    api.get('/whatsapp/status').then((res) => setWaStatus(res.data)).catch(() => {})
+    api.get('/whatsapp/conversations').then((res) => setWaConvs(res.data || [])).catch(() => {})
   }, [])
   return (
     <PortalLayout title="AI Agent Monitor">
@@ -448,6 +466,47 @@ export function AdminAgentsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Meta WhatsApp Cloud API Integration Monitor */}
+        {waStatus && (
+          <div className="gov-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h2 className="text-sm font-bold text-[#12345A]">Meta WhatsApp Cloud API Integration ({waStatus.api_version})</h2>
+                <p className="text-[11px] text-[#52607A]">
+                  Status: <strong>{waStatus.configured ? 'Credentials Configured' : 'Unconfigured (Simulator Active)'}</strong> · Phone ID: <span className="font-mono">{waStatus.phone_number_id}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={toggleWhatsApp}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                  waStatus.enabled ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-[#12345A]'
+                }`}
+              >
+                {waStatus.enabled ? 'WhatsApp Enabled (Click to Disable)' : 'WhatsApp Disabled (Click to Enable)'}
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-lg font-extrabold text-[#12345A]">{waStatus.metrics.total_inbound}</div><div className="text-[11px] text-[#52607A]">Inbound Msgs</div></div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-lg font-extrabold text-[#2563EB]">{waStatus.metrics.whatsapp_complaints}</div><div className="text-[11px] text-[#52607A]">WA Complaints</div></div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-lg font-extrabold text-emerald-700">{waStatus.metrics.processed_events}</div><div className="text-[11px] text-[#52607A]">Processed Events</div></div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-lg font-extrabold text-rose-600">{waStatus.metrics.failed_messages}</div><div className="text-[11px] text-[#52607A]">Failed Msgs</div></div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-lg font-extrabold text-amber-700">{waStatus.metrics.failed_events}</div><div className="text-[11px] text-[#52607A]">Webhook Errors</div></div>
+            </div>
+            {waConvs.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-xs font-bold text-[#12345A]">Recent WhatsApp Conversations</div>
+                {waConvs.slice(0, 5).map((c) => (
+                  <div key={c.id} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[#12345A]">{c.contact_name} ({c.phone_masked})</span>
+                    <span className="text-[11px] text-[#52607A]">{c.state} · {c.language.toUpperCase()} · {c.message_count} msgs</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {selectedWf && (
           <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">

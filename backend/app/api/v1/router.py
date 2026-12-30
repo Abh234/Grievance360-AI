@@ -37,6 +37,7 @@ from app.models import (
     SlaRule,
     StatusHistory,
     User,
+    WhatsAppConversation,
 )
 from app.schemas.dto import (
     AssignIn,
@@ -155,8 +156,15 @@ def grievance_payload(grievance: Grievance, viewer: User, db: Session, detailed:
             district=grievance.location.district if grievance.location else None,
             top_k=3,
         )
+    wa_conv = db.scalar(select(WhatsAppConversation).where(WhatsAppConversation.active_grievance_id == grievance.id))
+    channel = getattr(grievance, "submission_channel", None) or ("WHATSAPP" if wa_conv is not None else "WEB_PORTAL")
+    conv_id = getattr(grievance, "whatsapp_conversation_id", None) or (wa_conv.id if wa_conv else None)
     return {
         "id": grievance.id,
+        "submission_channel": channel,
+        "whatsapp_origin": channel == "WHATSAPP" or wa_conv is not None,
+        "whatsapp_conversation_id": conv_id,
+        "duration_text": getattr(grievance, "duration_text", ""),
         "reference_number": grievance.reference_number,
         "status": grievance.status,
         "priority": grievance.priority,
@@ -739,6 +747,7 @@ def list_grievances(
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=50),
     status_filter: str | None = Query(None, alias="status"),
+    submission_channel: str | None = Query(None),
     q: str | None = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -746,6 +755,8 @@ def list_grievances(
     query = scoped_grievances(db, user).order_by(Grievance.created_at.desc())
     if status_filter:
         query = query.where(Grievance.status == status_filter)
+    if submission_channel:
+        query = query.where(Grievance.submission_channel == submission_channel.strip().upper())
     if q:
         like = f"%{q.strip()}%"
         query = query.where(or_(Grievance.reference_number.ilike(like), Grievance.original_text.ilike(like)))
@@ -1541,7 +1552,7 @@ def _open_dispute(db: Session, grievance: Grievance, user: User, reason: str, ev
 
 # Mount HackFusion 4.0 Extensions (01–07) & WorkOrders router
 from app.api.v1.extensions_router import router as extensions_router  # noqa: E402
-from app.api.v1.whatsapp_router import router as whatsapp_router  # noqa: E402
+from app.integrations.whatsapp.webhook import router as whatsapp_router  # noqa: E402
 from app.api.v1.voice_router import router as voice_router  # noqa: E402
 router.include_router(extensions_router)
 router.include_router(whatsapp_router)

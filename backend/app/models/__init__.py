@@ -31,6 +31,12 @@ from app.models.entities import (
     SystemClockState,
     TaskTransferLog,
     User,
+    WhatsAppContact,
+    WhatsAppConversation,
+    WhatsAppMedia,
+    WhatsAppMessage,
+    WhatsAppTemplate,
+    WhatsAppWebhookEvent,
     WorkOrder,
 )
 
@@ -67,5 +73,11 @@ __all__ = [
     "SystemClockState",
     "TaskTransferLog",
     "User",
+    "WhatsAppContact",
+    "WhatsAppConversation",
+    "WhatsAppMedia",
+    "WhatsAppMessage",
+    "WhatsAppTemplate",
+    "WhatsAppWebhookEvent",
     "WorkOrder",
 ]

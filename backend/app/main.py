@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect as sa_inspect, text
 
 from app.api.v1.router import router
 from app.core.config import settings
@@ -11,9 +12,29 @@ from app.services.seed import seed_database
 import app.models  # noqa: F401
 
 
+def _ensure_grievance_columns() -> None:
+    """Safely add new single-source-of-truth columns without dropping existing tables."""
+    inspector = sa_inspect(engine)
+    if "grievances" not in inspector.get_table_names():
+        return
+    cols = {c["name"] for c in inspector.get_columns("grievances")}
+    stmts: list[str] = []
+    if "submission_channel" not in cols:
+        stmts.append("ALTER TABLE grievances ADD COLUMN submission_channel VARCHAR(24) DEFAULT 'WEB_PORTAL'")
+    if "whatsapp_conversation_id" not in cols:
+        stmts.append("ALTER TABLE grievances ADD COLUMN whatsapp_conversation_id VARCHAR(36)")
+    if "duration_text" not in cols:
+        stmts.append("ALTER TABLE grievances ADD COLUMN duration_text VARCHAR(120) DEFAULT ''")
+    if stmts:
+        with engine.begin() as conn:
+            for stmt in stmts:
+                conn.execute(text(stmt))
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _ensure_grievance_columns()
     db = SessionLocal()
     try:
         seed_database(db)

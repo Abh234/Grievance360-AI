@@ -44,6 +44,16 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "noreply@grievance360.in"
 
+    # Official Meta WhatsApp Business Platform Cloud API (server-side only)
+    whatsapp_access_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_business_account_id: str = ""
+    whatsapp_verify_token: str = ""
+    meta_app_secret: str = ""
+    whatsapp_api_version: str = "v21.0"
+    whatsapp_enabled: bool = False
+    whatsapp_business_number: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
@@ -55,6 +65,14 @@ class Settings(BaseSettings):
     @property
     def langfuse_enabled(self) -> bool:
         return bool(self.langfuse_public_key.strip() and self.langfuse_secret_key.strip())
+
+    @property
+    def whatsapp_configured(self) -> bool:
+        return bool(
+            self.whatsapp_access_token.strip()
+            and self.whatsapp_phone_number_id.strip()
+            and self.whatsapp_verify_token.strip()
+        )
 
 
 settings = Settings()

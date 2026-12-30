@@ -137,6 +137,9 @@ class Grievance(Base):
     human_reviewed: Mapped[bool] = mapped_column(Boolean, default=False)
     sla_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sla_risk_level: Mapped[str] = mapped_column(String(20), default="LOW")
+    submission_channel: Mapped[str] = mapped_column(String(24), default="WEB_PORTAL", index=True)
+    whatsapp_conversation_id: Mapped[str | None] = mapped_column(ForeignKey("whatsapp_conversations.id"), nullable=True, index=True)
+    duration_text: Mapped[str] = mapped_column(String(120), default="")
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
@@ -553,3 +556,85 @@ class LocalRule(Base):
     require_review: Mapped[bool] = mapped_column(Boolean, default=False)
     version: Mapped[int] = mapped_column(Integer, default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class WhatsAppContact(Base):
+    __tablename__ = "whatsapp_contacts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    wa_id: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    phone_e164: Mapped[str] = mapped_column(String(24), index=True)
+    profile_name: Mapped[str] = mapped_column(String(120), default="")
+    preferred_language: Mapped[str] = mapped_column(String(10), default="en")
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class WhatsAppConversation(Base):
+    __tablename__ = "whatsapp_conversations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("whatsapp_contacts.id"), index=True)
+    state: Mapped[str] = mapped_column(String(40), default="START", index=True)
+    language: Mapped[str] = mapped_column(String(10), default="en")
+    draft_json: Mapped[str] = mapped_column(Text, default="{}")
+    active_grievance_id: Mapped[str | None] = mapped_column(ForeignKey("grievances.id"), nullable=True, index=True)
+    last_inbound_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class WhatsAppMessage(Base):
+    __tablename__ = "whatsapp_messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("whatsapp_conversations.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("whatsapp_contacts.id"), index=True)
+    wa_message_id: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True, index=True)
+    direction: Mapped[str] = mapped_column(String(16), default="INBOUND")
+    message_type: Mapped[str] = mapped_column(String(24), default="text")
+    body: Mapped[str] = mapped_column(Text, default="")
+    delivery_status: Mapped[str] = mapped_column(String(24), default="RECEIVED")
+    error_detail: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class WhatsAppWebhookEvent(Base):
+    __tablename__ = "whatsapp_webhook_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    event_key: Mapped[str] = mapped_column(String(140), unique=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(40), default="message")
+    status: Mapped[str] = mapped_column(String(24), default="PROCESSED")
+    error_message: Mapped[str] = mapped_column(Text, default="")
+    raw_payload_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class WhatsAppMedia(Base):
+    __tablename__ = "whatsapp_media"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    grievance_id: Mapped[str | None] = mapped_column(ForeignKey("grievances.id"), nullable=True, index=True)
+    message_id: Mapped[str | None] = mapped_column(ForeignKey("whatsapp_messages.id"), nullable=True)
+    meta_media_id: Mapped[str] = mapped_column(String(120), index=True)
+    filename: Mapped[str] = mapped_column(String(255), default="media.bin")
+    mime_type: Mapped[str] = mapped_column(String(120), default="application/octet-stream")
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    storage_key: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WhatsAppTemplate(Base):
+    __tablename__ = "whatsapp_templates"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    category: Mapped[str] = mapped_column(String(40), default="UTILITY")
+    language: Mapped[str] = mapped_column(String(10), default="en")
+    body_template: Mapped[str] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
