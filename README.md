@@ -11,6 +11,8 @@
 [![AI Orchestration](https://img.shields.io/badge/AI-LangGraph%208--Agent%20Pipeline-F59E0B?style=for-the-badge)](backend/app/orchestration/graph.py)
 [![License: MIT](https://img.shields.io/badge/License-MIT-15803D?style=for-the-badge)](LICENSE)
 
+[**Live Web App (Vercel)**](https://grievance360-ai.vercel.app/) · [**Live API Docs (Render)**](https://grievance360-backend.onrender.com/docs) · [**API Health**](https://grievance360-backend.onrender.com/api/v1/health) · [**DB Health**](https://grievance360-backend.onrender.com/api/v1/health/db)
+
 </div>
 
 ---
@@ -55,6 +57,9 @@ Grievance360 AI solves these challenges with:
 - **Feedback & Automatic Dispute Reopening:** Citizens can rate resolutions or file a dispute, which automatically reopens the grievance.
 - **Chronic Recurrence & Bottleneck Insights:** Aggregates historical and live complaints by category, district, and department.
 - **LangGraph Trace & Webhook Inspector:** Admin modal to inspect all 8 agent spans and simulated webhook payloads (`MOCK-WEBHOOK-*`).
+- **Official Meta WhatsApp Cloud API Integration:** Real WhatsApp mobile app grievance registration connected directly to the same central `grievances` table (`submission_channel = WHATSAPP`), with HMAC-SHA256 webhook verification, Marathi/Hindi/English guided flow, explicit confirmation gate, and delivery status sync. See [WHATSAPP_INTEGRATION.md](WHATSAPP_INTEGRATION.md).
+- **Interactive GPS Map & Anonymous Mode:** Leaflet pin-and-point map with real-time device GPS auto-detection plus zero-exposure anonymous reporting (`is_anonymous`, `verified_genuine_anon`, `anon_token_hash`).
+- **Voice Call & Helpline Intake:** One-click Bolna.ai outbound AI voice call button and direct helpline buttons alongside the multilingual AI chat and form.
 
 ---
 
@@ -242,12 +247,15 @@ All endpoints are served under `/api/v1` and documented interactively at `/docs`
 - **Grievances:** `POST /grievances/draft`, `POST /grievances`, `GET /grievances`, `GET /grievances/{id}`, `PATCH /grievances/{id}/status`, `POST /grievances/{id}/review`, `POST /grievances/{id}/assign`, `POST /grievances/{id}/attachments`, `POST /grievances/{id}/feedback`, `POST /grievances/{id}/dispute`
 - **Incidents, Escalations & Analytics:** `GET /incidents`, `POST /incidents/{id}/review`, `GET /escalations`, `GET /analytics/overview`, `GET /analytics/hotspots`
 - **Admin:** `GET /admin/users`, `POST /admin/officers`, `GET /admin/departments`, `GET /admin/categories`, `GET /admin/policies`, `GET /admin/slas`, `GET /admin/agent-traces`, `GET /admin/webhooks`, `GET /admin/audit-logs`, `POST /admin/datasets/import`
+- **Health & Database:** `GET /health`, `GET /health/db`
+- **WhatsApp Cloud API:** `GET/POST /whatsapp/webhook`, `GET /whatsapp/public-info`, `GET /whatsapp/status`, `GET /whatsapp/connection-status`, `GET /whatsapp/conversations`, `GET /whatsapp/conversations/{id}/messages`, `POST /whatsapp/grievance/start`, `POST /whatsapp/grievance/confirm`, `POST /whatsapp/grievance/cancel`, `GET /whatsapp/grievance/track/{reference}`, `POST /whatsapp/send`, `POST /whatsapp/send-message`, `POST /whatsapp/toggle`
+- **Voice Call (Bolna.ai):** `POST /voice/*` endpoints mounted in `backend/app/api/v1/voice_router.py`
 
 ---
 
 ## 13. HackFusion 4.0 Extensions (All 7 Implemented) & Official Policy Packs (V2–V4)
 
-All **7 required HackFusion 4.0 extensions** are built, tested (`27/27` passing pytest), and accessible in a single interactive **Integrity Lab (`01–07`)** at `/extensions` (from Citizen, Officer, and Admin portals):
+All **7 required HackFusion 4.0 extensions** are built, tested (`31/31` passing pytest across core, extensions, policy packs, and WhatsApp Cloud API), and accessible in a single interactive **Integrity Lab (`01–07`)** at `/extensions` (from Citizen, Officer, and Admin portals):
 
 | Extension | Capability | Key Endpoints |
 | :--- | :--- | :--- |
@@ -265,7 +273,17 @@ See [DEMO_PLAYBOOK.md](DEMO_PLAYBOOK.md) for the exact step-by-step judging scri
 - **Public Observability Trace Link (Langfuse):** [View Live Policy Gate Trace on Langfuse](https://cloud.langfuse.com/project/cmy9773lk01toad0eoxc1vzoy/traces/702c4c808da1bc2e231695473c43f343?observation=f015ba2c891e9386) *(Project: `Grievance360-AI` — [All Traces](https://cloud.langfuse.com/project/cmy9773lk01toad0eoxc1vzoy/traces))*
 - **Demo Walkthrough Video (2–5 min):** `[ADD_DEMO_VIDEO_URL]`
 
-## 14. Screenshots
+## 14. Live Production Deployment
+
+| Component | Platform | Live URL / Details |
+| :--- | :--- | :--- |
+| **Frontend** | **Vercel** (`frontend/`, Vite) | https://grievance360-ai.vercel.app/ (`VITE_API_BASE_URL=https://grievance360-backend.onrender.com/api/v1`) |
+| **Backend API** | **Render** (`backend/`, Python 3.11.11) | https://grievance360-backend.onrender.com ([Swagger Docs](https://grievance360-backend.onrender.com/docs)) |
+| **Database** | **Neon PostgreSQL** (TLS + `psycopg`) | `GET /api/v1/health/db` — Single source of truth for Web & WhatsApp grievances |
+| **WhatsApp Webhook** | **Meta Cloud API (`v21.0`)** | `https://grievance360-backend.onrender.com/api/v1/whatsapp/webhook` (verified, `messages` subscribed) |
+| **Deployment Configs** | Repository Files | [render.yaml](render.yaml), [frontend/vercel.json](frontend/vercel.json), [backend/.env.example](backend/.env.example), [frontend/.env.example](frontend/.env.example) |
+
+## 15. Screenshots
 
 | Public Portal Home | Citizen Dashboard |
 | :---: | :---: |
@@ -277,7 +295,7 @@ See [DEMO_PLAYBOOK.md](DEMO_PLAYBOOK.md) for the exact step-by-step judging scri
 
 ---
 
-## 14. Contributors
+## 16. Contributors
 
 | Role | Name | GitHub |
 | :--- | :--- | :--- |
@@ -289,16 +307,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/TEAM_AND_BRANCH_STRATEGY.md](do
 
 ---
 
-## 15. Future Enhancements
+## 17. Future Enhancements
 
 - Native cloud object storage (S3/GCS) for grievance attachments and resolution proof.
 - Whisper/Sarvam server-side speech-to-text for offline regional dialect transcription.
-- Live WhatsApp Business Cloud & SMTP email delivery hooks.
+- Live SMTP email delivery hooks and switching Meta WhatsApp app from Development to Live mode.
 - Automated Playwright visual regression suite in CI.
 
 ---
 
-## 16. License & Acknowledgements
+## 18. License & Acknowledgements
 
 Licensed under the [MIT License](LICENSE).  
 Inspired by citizen-centric digital public grievance workflows and built with FastAPI, React, LangGraph, Google Gemini, FAISS, and Langfuse.
