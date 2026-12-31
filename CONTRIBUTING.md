@@ -58,3 +58,4 @@ Write clear, concise commit messages using conventional prefixes:
 
 - Use the templates in `.github/ISSUE_TEMPLATE/` for **Bug Reports**, **Feature Requests**, **AI Agent Improvements**, and **UI/UX Improvements**.
 - All PRs require passing CI checks (`frontend` lint/build + `backend` Pytest) and at least one peer review before merging into `main`.
+

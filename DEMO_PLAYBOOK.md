@@ -41,3 +41,4 @@ Open: `http://localhost:5173` → Navigate to **Integrity Lab (01–07)** (`/ext
 | **05** | Offline & Silent Citizens | Save an unfinished draft → click **Run Reminder Scan** | Draft persists for resume; reminder notes *"Silence never counts as agreement that a problem is fixed"*. Retrying `POST /grievances` with same `idempotency_key` creates only ONE grievance. |
 | **06** | Recurring vs Burst | Open Tab **06 Recurring vs Burst** | Clearly separates short-window bursts (`<14 days`, single incident) from recurring defects across months with cited IDs, uncertainty note, and preventive inspection proposal. |
 | **07** | Simulated Clock & Multi-Level Escalation | Click **Advance +24h** / **Advance +72h** | Escalates once per trigger: `L0 Duty Officer → L1 Supervisor → L2 Senior Officer → L3 Human Intervention`, preserving original age and full timeline under one `GRV-*` ID. |
+

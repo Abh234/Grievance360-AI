@@ -38,3 +38,4 @@
 - **Members:** Abhay Tak (`@Abh234`), Shivam Kapate (`@shivam-kapate`), Onkar Nagargoje (`@Onkarnagargoje`)
 - **Pros:** Centralized permissions (`Write` / `Maintain` / `Admin`), `@team` PR review requests, `CODEOWNERS` support, and organization-level audit logs.
 - **Note:** No organization or invitations are created automatically; create the organization manually on GitHub only when you are ready to transfer or host under `Team  Tradent`.
+
