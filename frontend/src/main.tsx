@@ -1,3 +1,4 @@
+// Application entry point: initializes i18n, global styles, and root React mount.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './i18n'
@@ -9,3 +10,4 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
